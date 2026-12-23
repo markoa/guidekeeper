@@ -49,3 +49,37 @@ func TestRetiredScript(t *testing.T) {
 	})
 	expectIssues(t, dir, "AGENTS.md:1 retired-script")
 }
+
+func TestAmbiguousAppClaims(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"AGENTS.md":                 "## Background workers\nThe `cleanup` job runs every day.\n\n## GitHub Actions\nThe `kind` choice input (`A` | `B`).\n",
+		".github/workflows/one.yml": "on:\n  workflow_dispatch:\n    inputs:\n      kind: {type: choice, options: [A, B, C]}\njobs:\n  publish: {}\n",
+		".github/workflows/two.yml": "on:\n  workflow_dispatch:\n    inputs:\n      kind: {type: choice, options: [A, B]}\njobs:\n  deploy: {}\n",
+		"README.md":                 "`APP_DB_KEY`: password\n\n```sh\ndocker compose up -d worker\n```\n",
+		"main.ts":                   "const key = process.env.APP_MAIN_DB_KEY || process.env.APP_ALT_DB_KEY",
+		"compose.yml":               "include: [workers.yml]\nservices:\n  web: {image: web}\n",
+	})
+	expectIssues(t, dir)
+}
+
+func TestAppCodeOnlyDiff(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"README.md":        "`APP_DB_PASS`: credential\n\n```sh\ndocker compose up -d web\n```\n",
+		"app.ts":           "const key = process.env.APP_DB_PASS",
+		"compose.yaml":     "services:\n  web: {image: web}\n",
+		"AGENTS.md":        "No committed `*Test*.kt` files.\n- JVM target: `11`\n",
+		"build.gradle.kts": "jvmTarget.set(JvmTarget.JVM_11)",
+	})
+	gitTest(t, dir, "init", "-q")
+	commit(t, dir)
+	writeFile(t, filepath.Join(dir, "TmpTest.kt"), "")
+	expectIssues(t, dir)
+	writeFile(t, filepath.Join(dir, "compose.yaml"), "services:\n  server: {image: web}\n")
+	writeFile(t, filepath.Join(dir, "app.ts"), "const key = process.env.APP_DB_PASSWORD")
+	writeFile(t, filepath.Join(dir, "build.gradle.kts"), "jvmTarget.set(JvmTarget.JVM_17)")
+	gitTest(t, dir, "add", "TmpTest.kt")
+	expectIssues(t, dir, "AGENTS.md:1 unexpected-glob", "AGENTS.md:2 version-mismatch", "README.md:1 dead-env", "README.md:4 dead-service")
+	if issues, err := inspect(dir, options{diff: "HEAD"}); err != nil || len(issues) != 4 {
+		t.Fatalf("%v %+v", err, issues)
+	}
+}
