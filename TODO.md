@@ -13,7 +13,7 @@
 - [x] Check declarations in named files with Tree-sitter.
 - [x] Report conflicting instructions as advice only.
 - [x] Suggest destinations for files and test directories moved in Git.
-- [ ] Compare findings with the Python checker on shared fixtures and
+- [x] Compare findings with the Python checker on shared fixtures and
       the pinned pyflow, Operately, and SuperPlane revisions.
 - [x] Compare the merge base with HEAD. Catch code-only breaks and leave
       existing problems out of the report.
