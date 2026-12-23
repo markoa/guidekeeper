@@ -11,6 +11,7 @@ import tempfile
 
 args = argparse.ArgumentParser()
 args.add_argument("guidekeeper", type=Path)
+args.add_argument("--suite", choices=["apps", "tools"], help="run one suite (default: both)")
 args.add_argument("--cache", type=Path, help="optional local clones named owner__project")
 opts = args.parse_args()
 binary = opts.guidekeeper.resolve()
@@ -49,18 +50,20 @@ def source(root):
         if file.is_symlink() or not file.is_file() or file.stat().st_size > 20000:
             continue
         text = file.read_text(errors="replace")
+        candidates = [s for s in re.findall(patterns[file.suffix], text, re.M)
+                      if s.isascii() and len(s) >= 4 and s != "main" and text.count(s) == 1]
+        if not candidates:
+            continue
         # Source-looking strings (e.g. Rich's example snippets) aren't declarations.
         if file.suffix == ".py":
             try:
-                definitions = {node.name for node in ast.parse(text).body
+                definitions = {node.name for node in ast.parse(text, filename=name).body
                                if isinstance(node, ast.FunctionDef)}
             except SyntaxError:
                 continue
-        for symbol in re.findall(patterns[file.suffix], text, re.M):
-            if file.suffix == ".py" and symbol not in definitions:
-                continue
-            if symbol.isascii() and len(symbol) >= 4 and text.count(symbol) == 1 and symbol != "main":
-                return name, symbol
+            candidates = [s for s in candidates if s in definitions]
+        if candidates:
+            return name, candidates[0]
     raise ValueError("no simple declaration found")
 
 def exercise(root, project, sha):
@@ -116,24 +119,34 @@ def exercise(root, project, sha):
         hints.append(hint)
         assert [i for i in findings if i not in planted] == ([] if flags else original)
     assert hints[0] == hints[1], (symbol, hints)
-    return name, symbol, len(original), hints[0]
+    return name, symbol, original, hints[0]
 
 def test(row):
     project, sha = row.split()
     try:
         with tempfile.TemporaryDirectory() as tmp:
-            result = exercise(Path(tmp), project, sha)
-        print("PASS", project, *result, flush=True)
-        return result[-1]
+            name, symbol, original, hint = exercise(Path(tmp), project, sha)
+        lines = [f"PASS {project} {name} {symbol} {hint}".rstrip()]
+        for i in original:
+            lines.append(f"  {i['path']}:{i['line']} {i['code']}  {i['message']}")
+        print("\n".join(lines), flush=True)
+        return hint, len(original)
     except Exception as error:
         print("FAIL", project, repr(error), flush=True)
         return None
 
-if __name__ == "__main__":
-    pins = Path(__file__).with_name("projects.txt").read_text().splitlines()
+def run_suite(suite):
+    pins = Path(__file__).with_name(suite + ".txt").read_text().splitlines()
+    print(f"Checking {len(pins)} {suite}", flush=True)
     with ThreadPoolExecutor(max_workers=3) as pool:
         results = list(pool.map(test, pins))
-    passed = sum(hint is not None for hint in results)
-    print(f"{passed}/{len(pins)} projects passed")
-    print(f"{sum(bool(hint) for hint in results)}/{passed} renames suggested in both scans")
-    raise SystemExit(passed != len(pins))
+    passed = [result for result in results if result is not None]
+    print(f"{len(passed)}/{len(pins)} projects passed")
+    print(f"{sum(bool(h) for h, _ in passed)}/{len(passed)} renames suggested in both scans")
+    print(f"Existing findings: {sum(n for _, n in passed)} across {len(passed)} projects")
+    return len(passed) == len(pins)
+
+if __name__ == "__main__":
+    suites = [opts.suite] if opts.suite else ["tools", "apps"]
+    results = [run_suite(suite) for suite in suites]
+    raise SystemExit(not all(results))
