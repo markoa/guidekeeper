@@ -12,7 +12,7 @@ import tempfile
 
 args = argparse.ArgumentParser()
 args.add_argument("guidekeeper", type=Path)
-args.add_argument("--suite", choices=["apps", "tools"], help="run one suite (default: both)")
+args.add_argument("--suite", choices=["apps", "tools", "languages"], help="run one suite (default: all)")
 args.add_argument("--cache", type=Path, help="optional local clones named owner__project")
 opts = args.parse_args()
 binary = opts.guidekeeper.resolve()
@@ -105,7 +105,7 @@ def verify_audit(project, findings):
         count += 1
     return count
 
-def exercise(root, project, sha, branch):
+def checkout(root, project, sha, branch):
     git(root, "init", "-q")
     url = "https://github.com/" + project + ".git"
     # Keep GitHub links reproducible even when fetching from a local cache.
@@ -114,12 +114,12 @@ def exercise(root, project, sha, branch):
         url = str((opts.cache / project.replace("/", "__")).resolve())
     git(root, "fetch", "-q", "--depth=1", url, sha)
     git(root, "checkout", "-q", "--detach", sha)
+    assert git(root, "rev-parse", "HEAD") == sha
     ref = "refs/remotes/origin/" + branch
     git(root, "update-ref", ref, sha)
     git(root, "symbolic-ref", "refs/remotes/origin/HEAD", ref)
-    original = scan(root)
-    matched = verify_audit(project, original)
-    counts = verify_reports(project, original)
+
+def exercise(root, original):
     name, symbol = source(root)
     qa = root / "guidekeeper-qa"
     qa.mkdir()
@@ -153,25 +153,62 @@ def exercise(root, project, sha, branch):
     git(root, "add", "-u")
     git(root, "add", "-f", "guidekeeper-qa/new.md")
     git(root, "commit", "-qm", "Move file, rename declaration, remove script")
+    expected = [(1, "dead-path"), (2, "dead-symbol"), (3, "dead-command")]
+    return name, symbol, check_change(root, base, original, expected, name, symbol, replacement)
+
+def check_change(root, base, original, expected, name, symbol, replacement):
     hints = []
     for flags in [(), ("--diff", base)]:
         findings = scan(root, *flags)
         planted = [i for i in findings if i["path"] == "guidekeeper-qa/AGENTS.md"]
-        assert [(i["line"], i["code"]) for i in planted] == [
-            (1, "dead-path"), (2, "dead-symbol"), (3, "dead-command")
-        ], (flags, name, symbol, findings)
-        hint = planted[1]["hint"]
-        assert hint in ("", f"did you mean {replacement}?"), (flags, symbol, planted[1])
+        assert [(i["line"], i["code"]) for i in planted] == expected, (flags, planted)
+        rename = next(i for i in planted if i["code"] == "dead-symbol")
+        assert rename["severity"] == "error" and rename["message"] == f"{symbol} not declared in {name}", rename
+        hint = rename["hint"]
+        assert hint in ("", f"did you mean {replacement}?"), (flags, rename)
         hints.append(hint)
         assert [i for i in findings if i not in planted] == ([] if flags else original)
-    assert hints[0] == hints[1], (symbol, hints)
-    return name, symbol, original, hints[0], matched, counts
+    assert hints[0] == hints[1], (replacement, hints)
+    return hints[0]
+
+def exercise_language(root, original, symbol, line, name):
+    # Only edit the pinned declaration. Other uses in the file must not
+    # look like declarations and hide the stale reference.
+    file = root / name
+    assert file.resolve().is_relative_to(root.resolve()) and not file.is_symlink()
+    lines = file.read_bytes().splitlines(keepends=True)
+    index = int(line) - 1
+    replacement = symbol + "2"
+    pattern = rb"\b" + re.escape(symbol.encode()) + rb"\b"
+    lines[index], count = re.subn(pattern, replacement.encode(), lines[index], count=1)
+    assert count == 1, (name, line, symbol)
+
+    qa = root / "guidekeeper-qa"
+    qa.mkdir()
+    (qa / "AGENTS.md").write_text(f"`../{name}` defines `{symbol}`.\nRead `../{name}`.\n")
+    git(root, "add", "-f", "guidekeeper-qa")
+    git(root, "commit", "-qm", "Document declaration")
+    base = git(root, "rev-parse", "HEAD")
+    before = scan(root)
+    assert before == original, ("valid guide", [i for i in before if i not in original])
+    file.write_bytes(b"".join(lines))
+    hint = check_change(root, base, original, [(1, "dead-symbol")], name, symbol, replacement)
+    return name, symbol, hint
 
 def test(row):
-    project, sha, branch = row.split()
+    fields = row.split(maxsplit=6)
+    if len(fields) == 7:
+        fields = fields[1:]  # drop the grammar name
+    project, sha, branch, *declaration = fields
     try:
         with tempfile.TemporaryDirectory() as tmp:
-            name, symbol, original, hint, matched, counts = exercise(Path(tmp), project, sha, branch)
+            root = Path(tmp)
+            checkout(root, project, sha, branch)
+            original = scan(root)
+            matched = verify_audit(project, original)
+            counts = verify_reports(project, original)
+            run = exercise_language if declaration else exercise
+            name, symbol, hint = run(root, original, *declaration)
         lines = [f"PASS {project} {name} {symbol} {hint}".rstrip()]
         for i in original:
             lines.append(f"  {i['path']}:{i['line']} {i['code']}  {i['message']}")
@@ -183,6 +220,14 @@ def test(row):
 
 def run_suite(suite):
     pins = Path(__file__).with_name(suite + ".txt").read_text().splitlines()
+    if suite == "languages":
+        tags = Path(__file__).resolve().parents[1] / "grammar.tags"
+        selected = {tag.removeprefix("grammar_subset_") for tag in tags.read_text().split()
+                    if tag.startswith("grammar_subset_")}
+        assert all(len(row.split(maxsplit=6)) == 7 for row in pins), "missing declaration"
+        actual = {row.split()[0] for row in pins}
+        assert actual == selected, ("grammar mismatch", actual ^ selected)
+        assert len({row.split()[1] for row in pins}) == len(pins), "duplicate project"
     print(f"Checking {len(pins)} {suite}", flush=True)
     with ThreadPoolExecutor(max_workers=3) as pool:
         results = list(pool.map(test, pins))
@@ -200,6 +245,6 @@ def run_suite(suite):
     return len(passed) == len(pins)
 
 if __name__ == "__main__":
-    suites = [opts.suite] if opts.suite else ["tools", "apps"]
+    suites = [opts.suite] if opts.suite else ["tools", "apps", "languages"]
     results = [run_suite(suite) for suite in suites]
     raise SystemExit(not all(results))
