@@ -67,3 +67,23 @@ func (c *checker) hasScript(name string) bool {
 	}
 	return false
 }
+
+var dependencyAttribution = regexp.MustCompile("^\\s+in `?((?:@[a-z0-9_-]+/)?[a-z0-9_-]+(?:\\.[a-z0-9_-]+)*)`?\\.?\\s*$")
+
+// "See `doc/api.md` in other-package." A dependency name alone is
+// insufficient. It must immediately qualify this path.
+func (c *checker) dependencyReference(t token) (bool, error) {
+	if strings.HasPrefix(t.value, ".") || !localFile(t.value) {
+		return false, nil
+	}
+	m := dependencyAttribution.FindStringSubmatch(t.after)
+	if m == nil || c.repo.dirs[m[1]] {
+		return false, nil
+	}
+	manifest := c.repo.manifest(c.doc, "npm")
+	if manifest == "" {
+		return false, nil
+	}
+	deps, err := c.repo.packageDependencies(manifest)
+	return deps[m[1]], err
+}

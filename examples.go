@@ -46,24 +46,12 @@ func (c *checker) includedPackages(sample string) error {
 	if json.Unmarshal([]byte(sample), &stated) != nil || len(stated.Dependencies) == 0 {
 		return nil
 	}
-	data, err := c.repo.read(file)
-	if err != nil {
+	deps, err := c.repo.packageDependencies(file)
+	if err != nil || deps == nil {
 		return err
 	}
-	var actual map[string]json.RawMessage
-	if json.Unmarshal(data, &actual) != nil || actual == nil {
-		return nil
-	}
-	for _, key := range []string{"dependencies", "devDependencies", "optionalDependencies", "peerDependencies"} {
-		if raw := actual[key]; raw != nil {
-			var deps map[string]string
-			if json.Unmarshal(raw, &deps) != nil {
-				return nil
-			}
-			for name := range deps {
-				delete(stated.Dependencies, name)
-			}
-		}
+	for name := range deps {
+		delete(stated.Dependencies, name)
 	}
 	if len(stated.Dependencies) > 0 {
 		var missing []string
@@ -127,4 +115,28 @@ func (c *checker) fileTree(b block) error {
 		}
 	}
 	return nil
+}
+
+func (r *repository) packageDependencies(file string) (map[string]bool, error) {
+	data, err := r.read(file)
+	if err != nil {
+		return nil, err
+	}
+	var actual map[string]json.RawMessage
+	if json.Unmarshal(data, &actual) != nil || actual == nil {
+		return nil, nil
+	}
+	names := map[string]bool{}
+	for _, key := range []string{"dependencies", "devDependencies", "optionalDependencies", "peerDependencies"} {
+		if raw := actual[key]; raw != nil {
+			var deps map[string]string
+			if json.Unmarshal(raw, &deps) != nil {
+				return nil, nil
+			}
+			for name := range deps {
+				names[name] = true
+			}
+		}
+	}
+	return names, nil
 }

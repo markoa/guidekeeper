@@ -24,3 +24,14 @@ func TestGuidePathContext(t *testing.T) {
 	})
 	expectIssues(t, dir, "AGENTS.md:2 dead-glob", "AGENTS.md:4 dead-glob", "AGENTS.md:5 dead-path", "AGENTS.md:6 dead-path")
 }
+
+func TestDependencyAttribution(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"package.json": `{"dependencies":{"other-package":"1.0.0"}}`,
+		"doc/guide.md": "",
+		"AGENTS.md": "See `doc/api.md` in other-package.\nSee `doc/local.md` in this repository.\n" +
+			"See `doc/missing.md` in unknown-package.\nRead `doc/out.md`, then run tests in other-package.\n" +
+			"See `./doc/api.md` in other-package.\n",
+	})
+	expectIssues(t, dir, "AGENTS.md:2 dead-path", "AGENTS.md:3 dead-path", "AGENTS.md:4 dead-path", "AGENTS.md:5 dead-path")
+}

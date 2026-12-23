@@ -177,6 +177,11 @@ func (c *checker) checkLine(line string, shell bool) error {
 			}
 		}
 		if file := c.sourceReference(t, tokens); file != "" {
+			if external, err := c.dependencyReference(t); err != nil {
+				return err
+			} else if external {
+				continue
+			}
 			if err := c.checkPath(file, "inline"); err != nil {
 				return err
 			}
