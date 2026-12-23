@@ -102,6 +102,7 @@ func (c *checker) declarations(line string, tokens []token) error {
 			continue
 		}
 		files := candidates(c.doc, b.value, "inline")
+		c.linkChanges(files, false)
 		files = slices.DeleteFunc(files, func(f string) bool { return !c.repo.files[f] })
 		if len(files) != 1 {
 			continue

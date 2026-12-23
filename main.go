@@ -19,6 +19,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("guidekeeper", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	var opts options
+	flags.StringVar(&opts.affected, "affected", "", "check working-tree references affected since REF")
 	flags.StringVar(&opts.diff, "diff", "", "report new issues from the merge base of REF to HEAD")
 	flags.BoolVar(&opts.broad, "broad", false, "also check ambiguous paths, commands and unqualified symbols")
 	version := flags.Bool("version", false, "print the build version")
@@ -29,7 +30,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	} else if err != nil {
 		return 2
 	}
-	if flags.NArg() != 0 || (*format != "text" && *format != "json") {
+	if (opts.affected != "" && opts.diff != "") || flags.NArg() != 0 || (*format != "text" && *format != "json") {
 		flags.Usage()
 		return 2
 	}

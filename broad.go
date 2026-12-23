@@ -44,6 +44,11 @@ func (c *checker) checkGlobal(t token) {
 		return
 	}
 	name := match[1]
+	if c.delta != nil {
+		for _, file := range c.delta.symbols[name] {
+			c.linked[file] = true
+		}
+	}
 	if c.scoped[name] || c.global[name] != "" || slices.Contains(c.cfg.IgnoreSymbols, name) {
 		return
 	}

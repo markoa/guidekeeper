@@ -81,3 +81,17 @@ func TestPullRequest(t *testing.T) {
 		t.Fatal("invalid ref accepted")
 	}
 }
+
+func TestAffectedWorkingTree(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"AGENTS.md": "Read `./old.md`.\n\n`run()` is defined in `./app.py`.\n\nSee `./app.py:2`.\n",
+		"app.py":    "def run():\n    pass\n",
+	})
+	gitTest(t, dir, "init", "-qb", "main")
+	commit(t, dir)
+	writeFile(t, filepath.Join(dir, "app.py"), "def replacement(): pass\n")
+	issues, err := inspect(dir, options{affected: "HEAD"})
+	if err != nil || len(issues) != 2 || issues[0].Code != "dead-symbol" || issues[1].Code != "dead-location" {
+		t.Fatalf("%+v %v", issues, err)
+	}
+}

@@ -55,8 +55,17 @@ func (c *checker) command(value string) error {
 	}
 	file := c.repo.manifest(c.doc, runner)
 	if file == "" {
+		if c.delta != nil {
+			for dir := path.Dir(c.doc); ; dir = path.Dir(dir) {
+				c.linkChanges([]string{path.Join(dir, manifests[runner])}, false)
+				if dir == "." {
+					break
+				}
+			}
+		}
 		return nil
 	}
+	c.linkChanges([]string{file}, false)
 	if _, ok := c.scripts[file]; !ok {
 		data, err := c.repo.read(file)
 		if err != nil {

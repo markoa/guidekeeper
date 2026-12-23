@@ -58,6 +58,9 @@ func (c *checker) checkConvention(line string) {
 		if strings.HasPrefix(value+".", prev.value+".") || strings.HasPrefix(prev.value+".", value+".") {
 			continue
 		}
+		if c.affected != "" && !c.delta.files[c.doc] && !c.delta.files[prev.doc] {
+			continue
+		}
 		message := fmt.Sprintf("%s: %s disagrees with %s at %s:%d", kind, value, prev.value, prev.doc, prev.line)
 		c.issues = append(c.issues, issue{Path: c.doc, Line: c.line, Code: "conflict", Severity: "advisory", Message: message})
 	}

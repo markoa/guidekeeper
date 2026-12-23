@@ -92,6 +92,7 @@ func (c *checker) checkPath(p, source string) error {
 	}
 	options := candidates(c.doc, p, source)
 	glob := source == "glob" || strings.ContainsAny(p, "*?[")
+	c.linkChanges(options, glob)
 	var files []string
 	valid := false
 	for _, name := range options {
