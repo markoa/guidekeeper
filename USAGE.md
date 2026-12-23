@@ -6,14 +6,15 @@ the repository root and includes untracked files.
 
 | Command | What it reports |
 | --- | --- |
-| `guidekeeper --diff origin/main` | New broken references on the branch, comparing the merge base with committed HEAD |
-| `guidekeeper --affected HEAD` | References affected by staged, unstaged or untracked changes |
+| `guidekeeper --diff HEAD` | New problems in uncommitted changes |
+| `guidekeeper --diff origin/main` | New problems on the branch, including uncommitted changes |
 | `guidekeeper --broad` | Extra guesses about bare names, inline paths and tutorial commands |
 | `guidekeeper --format json` | Findings in `issues`, timing in `elapsed_ms`, and semantic check results |
 
-Use `--affected REF` for the working-tree behavior of Docdrift 0.4.0's
-`--diff REF`. Use `--diff` for PRs. It ignores old issues when the line
-number changes and detects breaks even when the guide stays untouched.
+`--diff REF` compares the merge base of `HEAD` and `REF` with your files
+on disk. It includes staged and unstaged changes and non-ignored untracked
+files. It ignores old issues when the line number changes and detects
+breaks even when the guide stays untouched.
 
 ## Local scans
 
@@ -34,8 +35,8 @@ guidekeeper --diff origin/main --semantic
 ```
 
 This needs `OPENAI_API_KEY` when there are linked changes. It sends the
-selected paragraphs and diffs to OpenAI in one request. With `--affected`,
-that can include uncommitted and untracked content. Review the changes
+selected paragraphs and diffs to OpenAI in one request. This can include
+uncommitted and untracked content. Review the changes
 first and only enable this on code you can share. Keep keys out of
 untrusted pull request jobs.
 

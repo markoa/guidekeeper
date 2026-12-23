@@ -87,7 +87,7 @@ In `scan()`, use `[*cli, "--format", "json", str(path)]` for the command
 and run the copy with `--cli /tmp/guidekeeper`.
 
 The reference suite passed all 18 tests. Fourteen call the CLI directly.
-The [fixture adapter](benchmarks/fixtures.py) paired all 25 calls, mapping
-the config filename and Python's working-tree `--diff` to `--affected`.
-The project comparison uses `--diff` on committed changes in both tools.
-See [usage](USAGE.md) for the distinction.
+The [fixture adapter](benchmarks/fixtures.py) pairs all 25 calls. For
+`--diff`, it removes findings already present at the base from Docdrift's
+expected output. For example, when a file shrinks, Guidekeeper reports
+only the line ranges that went out of bounds in that change.

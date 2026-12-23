@@ -6,7 +6,7 @@ inputs:
     required: false
     default: ""
   semantic:
-    description: Send linked paragraphs and diffs to OpenAI (requires diff and OPENAI_API_KEY)
+    description: Send linked paragraphs and diffs, including local changes, to OpenAI (requires diff and OPENAI_API_KEY)
     required: false
     default: "false"
 runs:

@@ -15,9 +15,9 @@
 - [x] Suggest destinations for files and test directories moved in Git.
 - [x] Compare findings with the Python checker on shared fixtures and
       the pinned pyflow, Operately, and SuperPlane revisions.
-- [x] Compare the merge base with HEAD. Catch code-only breaks and leave
-      existing problems out of the report.
-- [x] Support broad scans and working-tree comparisons.
+- [x] Compare the merge base with the working tree. Catch code-only
+      breaks and leave existing problems out of the report.
+- [x] Support broad scans.
 - [x] Add opt-in semantic checks for passages linked to a change.
 - [x] Run the README examples and record what was tested and what was missed.
 

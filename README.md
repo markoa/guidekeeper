@@ -44,7 +44,7 @@ Then run `guidekeeper` in your repo, or point it at another directory with
 `guidekeeper ../my-project`.
 
 Static checks run offline and never execute commands from your docs.
-Git is optional unless you want rename hints or a pull request comparison.
+Git is optional unless you want rename hints or `--diff`.
 
 ## Configuration
 
@@ -62,14 +62,16 @@ include = ["**/AGENTS.md", "README.md", "handbook/**/*.md"]
 ignore_symbols = ["GeneratedClient"]
 ```
 
-## Check a pull request
+## Check your changes
 
 ```sh
-guidekeeper --diff origin/main
+guidekeeper --diff HEAD         # Uncommitted changes
+guidekeeper --diff origin/main  # The whole branch, including local changes
 ```
 
-This reports only problems introduced on your branch, from the merge base
-to `HEAD`. In GitHub Actions, set `fetch-depth: 0` on the checkout step.
+Guidekeeper reports only new problems, even if you never touched the guide.
+It compares your working tree with the last commit your branch and the
+given ref have in common. In GitHub Actions, set `fetch-depth: 0` on checkout.
 
 ## Output
 
