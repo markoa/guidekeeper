@@ -34,7 +34,7 @@
 
 - [x] Pin a new open-source project for every grammar and several for
       widely used languages.
-- [ ] Have fresh reviewers check guides and docs against each checkout
+- [x] Have fresh reviewers check guides and docs against each checkout
       before running Guidekeeper. Record the evidence and scope.
 - [ ] Compare the untouched scans with the independent review. Separate
       real misses, false alarms and files outside the default scan.
