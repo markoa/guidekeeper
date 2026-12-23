@@ -18,6 +18,12 @@ binary = opts.guidekeeper.resolve()
 env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
            GIT_TERMINAL_PROMPT="0")
 
+# One example per confirmed stale path in the pinned apps. See VALIDATION.md.
+known_breaks = {
+    "laurent22/joplin": {("CLAUDE.md", 31)},
+    "wekan/wekan": {("AGENTS.md", 1124), ("AGENTS.md", 1125)},
+}
+
 def git(root, *args):
     return subprocess.check_output([
         "git", "-c", "core.hooksPath=" + os.devnull, "-c", "user.name=QA",
@@ -74,6 +80,9 @@ def exercise(root, project, sha):
     git(root, "fetch", "-q", "--depth=1", url, sha)
     git(root, "checkout", "-q", "--detach", sha)
     original = scan(root)
+    reported = {(i["path"], i["line"]) for i in original if i["code"] == "dead-path"}
+    missed = known_breaks.get(project, set()) - reported
+    assert not missed, ("missed existing broken paths", missed)
     name, symbol = source(root)
     qa = root / "guidekeeper-qa"
     qa.mkdir()

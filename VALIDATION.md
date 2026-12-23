@@ -1,26 +1,57 @@
 # Validating Guidekeeper
 
-## 28 open source projects
+## 48 open source projects
 
-[The benchmark](benchmarks/check.py) checks out [pinned commits](benchmarks/projects.txt)
-and adds a guide with eight valid references to each project. It then moves
-a file, renames a function in the project's source, and removes an npm script.
-The guide stays untouched.
+[The benchmark](benchmarks/check.py) scans [20 apps](benchmarks/apps.txt)
+and [28 tools and libraries](benchmarks/tools.txt) at pinned commits.
+It prints existing findings, then adds a guide with eight valid references.
+It moves a file, appends `V2` to a function name in the project's source,
+and removes an npm script. The guide stays untouched.
 
-| Check | Full scan | `--diff` |
+Full scans and `--diff` gave the same results for the planted changes.
+
+| Check | Apps | Tools and libraries |
 | --- | --- | --- |
-| Planted breaks caught | 84 of 84 | 84 of 84 |
-| Unchanged references flagged | 0 of 140 | 0 of 140 |
-| Correct rename suggestions | 24 of 28 | 24 of 28 |
+| Breaks caught | 60 of 60 | 84 of 84 |
+| Unchanged references flagged | 0 of 100 | 0 of 140 |
+| Correct rename suggestions | 19 of 20 | 24 of 28 |
 | Wrong rename suggestions | 0 | 0 |
 
-The benchmark adds `V2` to each function name. Guidekeeper reported all
-28 missing names and skipped the hint in four cases with similar names.
-These results only cover small changes in spelling.
+Guidekeeper skipped five hints. These renames only test small spelling changes.
+A pass also requires `--diff` to leave out all existing findings.
 
-The untouched projects had one false positive. Guidekeeper flagged
-[a link in urfave/cli](https://github.com/urfave/cli/blob/9a0fa374c6fae09887236a52febcdab968f4175e/docs/index.md#L38)
-because it skips symlinks. The link points to a valid symlink to the code of conduct.
+## Findings in the untouched apps
+
+Guidekeeper reported 52 findings across nine apps, counting repeated
+instructions separately. **13 findings pointed to three stale paths.**
+The benchmark checks one occurrence of each before planting any breaks.
+
+- [Joplin](https://github.com/laurent22/joplin/blob/04730b9334d1057a8fbd9d4514585cdf227408ce/CLAUDE.md#L31) links to `CONTRIBUTING.md`.
+  The file is named [CONTRIBUTING](https://github.com/laurent22/joplin/blob/04730b9334d1057a8fbd9d4514585cdf227408ce/CONTRIBUTING).
+- [WeKan's AGENTS.md](https://github.com/wekan/wekan/blob/3b7b3e9f95e7f21953d81e07738ebe8e9bff74ab/AGENTS.md#L1124) and
+  [CLAUDE.md](https://github.com/wekan/wekan/blob/3b7b3e9f95e7f21953d81e07738ebe8e9bff74ab/CLAUDE.md#L1124) refer to a sandbox
+  README and launcher under `Sandboxes/vscodium/` six times each. The Linux
+  files live under [Sandboxes/Linux/](https://github.com/wekan/wekan/tree/3b7b3e9f95e7f21953d81e07738ebe8e9bff74ab/docs/Security/Sandboxes/Linux).
+
+A review of the guides and source files found **37 false alarms**.
+
+| App | Count | What Guidekeeper missed |
+| --- | ---: | --- |
+| [WeKan](https://github.com/wekan/wekan/blob/3b7b3e9f95e7f21953d81e07738ebe8e9bff74ab/AGENTS.md#L481) | 10 | Eight paths belong to another repo. Two mentions describe a deleted script. |
+| [Zulip](https://github.com/zulip/zulip/blob/2912e108818aed6e12e28d45fe17936aeecb0d02/AGENTS.md#L361) | 9 | Two valid symlinks account for all nine reports. |
+| [Jitsi Meet](https://github.com/jitsi/jitsi-meet/blob/1990e3535d79ad3d246db0837dfdb5cb50c2c08c/CLAUDE.md#L133) | 5 | Three npm scripts run from `tests/`. One path is a placeholder and one belongs to another repo. |
+| [PhotoPrism](https://github.com/photoprism/photoprism/blob/0b3d1d45a90a9788915078a9fcbe11e309237a94/internal/config/AGENTS.md#L14) | 4 | Three Go functions such as `pkg/fs.ConfigFilePath` and the pattern `internal/...` look like paths. |
+| [Actual](https://github.com/actualbudget/actual/blob/b46933f2844d4baaa5a72386431a8a3f3fcf2f31/AGENTS.md#L390) | 3 | The guide lists build outputs to leave alone. |
+| [Mealie](https://github.com/mealie-recipes/mealie/blob/0a33f31f87c353c7cb55c4295c664684522dea66/AGENTS.md#L108) and [Paperless-ngx](https://github.com/paperless-ngx/paperless-ngx/blob/c4b1c264c9e68609b7550378259f257a07f64c1f/AGENTS.md#L40) | 4 | `uv run` can invoke Python and installed tools such as pytest. |
+| [Immich](https://github.com/immich-app/immich/blob/c1404a48f30751361513a640122b3201df9e4852/server/AGENTS.md#L24) | 2 | One path is a Git submodule. The other report is for `uv run pytest`. |
+
+Two Immich links remain **unverified**. The [libraries](https://github.com/immich-app/immich/blob/c1404a48f30751361513a640122b3201df9e4852/docs/docs/features/command-line-interface.md#L164)
+and [user settings](https://github.com/immich-app/immich/blob/c1404a48f30751361513a640122b3201df9e4852/docs/docs/features/partner-sharing.md#L3)
+links fail as relative file paths. Both pages exist under the docs site
+root. The benchmark skips the site build, so the rendered links remain untested.
+
+The 28 tools and libraries had one finding, a false alarm for a valid
+[symlink in urfave/cli](https://github.com/urfave/cli/blob/9a0fa374c6fae09887236a52febcdab968f4175e/docs/index.md#L38).
 
 ## Real cases
 
@@ -61,9 +92,8 @@ Earlier checks with Guidekeeper at `55733b3` found the following issues.
 
 ## Reproduce
 
-Run the tests and the 28-project benchmark from the repo root. The
-benchmark uses Python 3 and Git to fetch and edit temporary clones.
-It never runs project code.
+Run the tests and both suites from the repo root. The benchmark uses
+Python 3 and Git to fetch and edit temporary clones. It never runs project code.
 
 ```sh
 make test
@@ -72,3 +102,5 @@ go test -race ./...
 make build
 python3 benchmarks/check.py ./guidekeeper
 ```
+
+To run just one suite, add `--suite apps` or `--suite tools` to the last command.

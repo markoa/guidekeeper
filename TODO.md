@@ -19,6 +19,16 @@
 - [x] Add opt-in semantic checks for passages linked to a change.
 - [x] Run the README examples and record what was tested and what was missed.
 
+## App benchmarks
+
+- [x] Add 20 apps and [review existing findings](VALIDATION.md#findings-in-the-untouched-apps).
+- [ ] Recognize tracked symlinks and submodule paths without reading
+      outside the repo.
+- [ ] Check commands in the directory the guide specifies. Cover Jitsi's
+      nested npm project and `uv run` commands that use installed tools.
+- [ ] Distinguish Go names, placeholders, and build outputs from missing paths.
+- [ ] Cover references to other repos and files described as deleted.
+
 ## Semantic conflict detection
 
 Can an agent follow both instructions while doing the same task?
