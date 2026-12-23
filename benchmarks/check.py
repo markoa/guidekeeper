@@ -172,16 +172,14 @@ def check_change(root, base, original, expected, name, symbol, replacement):
     return hints[0]
 
 def exercise_language(root, original, symbol, line, name):
-    # Only edit the pinned declaration. Other uses in the file must not
-    # look like declarations and hide the stale reference.
+    # A class rename must also rename its constructors, which are
+    # declarations in their own right in Java and Dart.
     file = root / name
     assert file.resolve().is_relative_to(root.resolve()) and not file.is_symlink()
-    lines = file.read_bytes().splitlines(keepends=True)
-    index = int(line) - 1
+    data = file.read_bytes()
     replacement = symbol + "2"
     pattern = rb"\b" + re.escape(symbol.encode()) + rb"\b"
-    lines[index], count = re.subn(pattern, replacement.encode(), lines[index], count=1)
-    assert count == 1, (name, line, symbol)
+    assert re.search(pattern, data.splitlines()[int(line) - 1]), (name, line, symbol)
 
     qa = root / "guidekeeper-qa"
     qa.mkdir()
@@ -191,7 +189,7 @@ def exercise_language(root, original, symbol, line, name):
     base = git(root, "rev-parse", "HEAD")
     before = scan(root)
     assert before == original, ("valid guide", [i for i in before if i not in original])
-    file.write_bytes(b"".join(lines))
+    file.write_bytes(re.sub(pattern, replacement.encode(), data))
     hint = check_change(root, base, original, [(1, "dead-symbol")], name, symbol, replacement)
     return name, symbol, hint
 
