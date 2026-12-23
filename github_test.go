@@ -26,3 +26,11 @@ func TestGitHubLinks(t *testing.T) {
 		t.Fatalf("%v %+v", err, issues)
 	}
 }
+
+func TestGitHubLinkInAdmonition(t *testing.T) {
+	const link = "[workflow](https://github.com/org/app/blob/main/ci.yml)"
+	dir := fixture(t, map[string]string{"README.md": "    " + link + "\n\n!!! tip\n    More details\n\n    " + link + "\n"})
+	gitTest(t, dir, "init", "-qb", "main")
+	gitTest(t, dir, "remote", "add", "origin", "https://github.com/org/app.git")
+	expectIssues(t, dir, "README.md:6 dead-path")
+}

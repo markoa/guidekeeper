@@ -74,6 +74,13 @@ func markdown(doc string, data []byte) ([]block, []ruleGlob) {
 		}
 		shell, markup := false, false
 		switch n := node.(type) {
+		case *ast.CodeBlock:
+			// An indented continuation in an MkDocs admonition can be
+			// parsed as code by CommonMark. Only inspect its GitHub links.
+			if n.Lines().Len() == 0 || !inAdmonition(src[:n.Lines().At(0).Start]) {
+				return ast.WalkSkipChildren, nil
+			}
+			markup = true
 		case *ast.HTMLBlock:
 			if n.HTMLBlockType == ast.HTMLBlockType2 {
 				return ast.WalkSkipChildren, nil
@@ -151,4 +158,17 @@ func withoutCode(line string, tokens []token) string {
 		}
 	}
 	return string(b)
+}
+
+func inAdmonition(before []byte) bool {
+	for len(before) > 0 {
+		before = bytes.TrimRight(before, "\r\n")
+		i := bytes.LastIndexByte(before, '\n') + 1
+		line := before[i:]
+		if !bytes.HasPrefix(line, []byte("    ")) && len(bytes.TrimSpace(line)) > 0 {
+			return bytes.HasPrefix(line, []byte("!!! ")) || bytes.HasPrefix(line, []byte("??? "))
+		}
+		before = before[:i]
+	}
+	return false
 }
