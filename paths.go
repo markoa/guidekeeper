@@ -81,7 +81,16 @@ func (r *repository) ignoredGlob(pattern string) bool {
 
 func (c *checker) checkPath(p, source string) error {
 	if source == "link" {
-		p, _, _ = strings.Cut(p, "#")
+		var fragment string
+		p, fragment, _ = strings.Cut(p, "#")
+		if p == "" {
+			return c.checkSection(c.doc, fragment)
+		}
+		if fragment != "" && !strings.Contains(p, "://") && !strings.HasPrefix(p, "/") {
+			if err := c.checkSection(path.Join(path.Dir(c.doc), p), fragment); err != nil {
+				return err
+			}
+		}
 	}
 	loc := location.FindStringSubmatch(p)
 	if loc != nil {

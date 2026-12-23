@@ -132,3 +132,17 @@ func inlineCode(line string) []token {
 	}
 	return result
 }
+
+// Examples of Markdown syntax inside code spans aren't links.
+func withoutCode(line string, tokens []token) string {
+	if len(tokens) == 0 {
+		return line
+	}
+	b := []byte(line)
+	for _, t := range tokens {
+		for i := t.start; i < t.end; i++ {
+			b[i] = ' '
+		}
+	}
+	return string(b)
+}
