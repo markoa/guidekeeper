@@ -16,12 +16,13 @@ type issue struct {
 }
 
 type checker struct {
-	repo   *repository
-	cfg    config
-	issues []issue
-	doc    string
-	line   int
-	rules  []ruleGlob
+	repo    *repository
+	cfg     config
+	issues  []issue
+	doc     string
+	line    int
+	rules   []ruleGlob
+	scripts map[string]map[string]bool
 }
 
 func (c *checker) report(code, message string) {
@@ -47,6 +48,7 @@ func (c *checker) check() error {
 		return err
 	}
 	c.cfg = cfg
+	c.scripts = make(map[string]map[string]bool)
 	for _, doc := range docs {
 		data, err := c.repo.read(doc)
 		if err != nil {
@@ -78,12 +80,18 @@ func (c *checker) check() error {
 
 func (c *checker) checkLine(line string, shell bool) error {
 	if shell {
+		if agentGuide(c.doc) {
+			return c.command(line)
+		}
 		return nil
 	}
 	if agentGuide(c.doc) {
 		for _, t := range inlineCode(line) {
 			if generated.MatchString(t.after) || forbidden.MatchString(t.before) {
 				continue
+			}
+			if err := c.command(t.value); err != nil {
+				return err
 			}
 			if c.repo.explicit(t) {
 				if err := c.checkPath(t.value, "inline"); err != nil {

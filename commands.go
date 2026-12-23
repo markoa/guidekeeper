@@ -1,0 +1,143 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"path"
+	"regexp"
+	"strings"
+
+	"github.com/pelletier/go-toml/v2"
+)
+
+var manifests = map[string]string{
+	"npm": "package.json", "pnpm": "package.json", "yarn": "package.json", "bun": "package.json",
+	"make": "Makefile", "just": "justfile", "cargo": "Cargo.toml", "python-script": "pyproject.toml",
+}
+
+var commandPattern = regexp.MustCompile(`^(?:(npm|pnpm|yarn|bun)\s+run(?:-script)?|(make|just)|cargo\s+run\s+--bin|(uv)\s+run)\s+([\w][\w.:/-]*)(?:\s|$|[;&|])`)
+var makeTarget = regexp.MustCompile(`^([\w][\w. -]*?)\s*:(?:[^=]|$)`)
+var makeInclude = regexp.MustCompile(`(?m)^\s*(?:-?include|sinclude)\s`)
+var recipe = regexp.MustCompile(`^([\w][\w.-]*)(?:\s+[^:\n]+)?\s*:`)
+var cargoBinary = regexp.MustCompile(`^([^/]+?)(?:\.rs|/main\.rs)$`)
+
+func (r *repository) manifest(doc, runner string) string {
+	for dir := path.Dir(doc); ; dir = path.Dir(dir) {
+		name := path.Join(dir, manifests[runner])
+		if r.files[name] {
+			return name
+		}
+		if dir == "." {
+			return ""
+		}
+	}
+}
+
+func (c *checker) command(value string) error {
+	value = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(value), "$ "))
+	m := commandPattern.FindStringSubmatch(value)
+	if m == nil {
+		return nil
+	}
+	runner, target := m[1], m[4]
+	switch {
+	case m[2] != "":
+		runner = m[2]
+	case m[3] != "":
+		runner = "python-script"
+	case runner == "":
+		runner = "cargo"
+	}
+	file := c.repo.manifest(c.doc, runner)
+	if file == "" {
+		return nil
+	}
+	if _, ok := c.scripts[file]; !ok {
+		data, err := c.repo.read(file)
+		if err != nil {
+			return err
+		}
+		c.scripts[file] = c.repo.targets(file, data)
+	}
+	if names := c.scripts[file]; names != nil && !names[target] {
+		c.report("dead-command", fmt.Sprintf("%s target/script '%s' not found in %s", runner, target, file))
+	}
+	return nil
+}
+
+// A nil set means the manifest can't establish that a target is absent.
+func (r *repository) targets(file string, data []byte) map[string]bool {
+	if data == nil {
+		return nil
+	}
+	names := map[string]bool{}
+	switch path.Base(file) {
+	case "Makefile", "justfile":
+		makefile := path.Base(file) == "Makefile"
+		if makefile && makeInclude.Match(data) {
+			return nil
+		}
+		pattern := recipe
+		if makefile {
+			pattern = makeTarget
+		}
+		for line := range strings.SplitSeq(string(data), "\n") {
+			if m := pattern.FindStringSubmatch(line); m != nil {
+				for _, name := range strings.Fields(m[1]) {
+					names[name] = true
+				}
+			}
+		}
+	case "package.json":
+		var pkg struct{ Scripts map[string]json.RawMessage }
+		if json.Unmarshal(data, &pkg) != nil {
+			return nil
+		}
+		for name := range pkg.Scripts {
+			names[name] = true
+		}
+	case "pyproject.toml":
+		type scripts struct{ Scripts map[string]any }
+		var cfg struct {
+			Project scripts
+			Tool    struct{ Poetry scripts }
+		}
+		if toml.Unmarshal(data, &cfg) != nil {
+			return nil
+		}
+		for name := range cfg.Project.Scripts {
+			names[name] = true
+		}
+		for name := range cfg.Tool.Poetry.Scripts {
+			names[name] = true
+		}
+	case "Cargo.toml":
+		var cargo struct {
+			Package struct {
+				Name     string
+				Autobins *bool
+			}
+			Bin []struct{ Name string }
+		}
+		if toml.Unmarshal(data, &cargo) != nil {
+			return nil
+		}
+		for _, bin := range cargo.Bin {
+			names[bin.Name] = true
+		}
+		if cargo.Package.Autobins == nil || *cargo.Package.Autobins {
+			src := path.Join(path.Dir(file), "src") + "/"
+			if r.files[src+"main.rs"] {
+				names[cargo.Package.Name] = true
+			}
+			for name := range r.files {
+				if tail, ok := strings.CutPrefix(name, src+"bin/"); ok {
+					if m := cargoBinary.FindStringSubmatch(tail); m != nil {
+						names[m[1]] = true
+					}
+				}
+			}
+		}
+	}
+	return names
+}

@@ -8,7 +8,7 @@
       and line in text and JSON. Test exit codes 0, 1, and 2.
 - [x] Check Markdown links, imports, globs, and line ranges. Cover nested
       guides, ignore rules, generated files, placeholders, and symlinks.
-- [ ] Read literal commands from guides and check the nearest manifest.
+- [x] Read literal commands from guides and check the nearest manifest.
 - [ ] Check each literal pytest target without running the tests.
 - [ ] Check declarations in named files with Tree-sitter.
 - [ ] Report conflicting instructions as advice only.
