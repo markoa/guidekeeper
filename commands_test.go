@@ -53,3 +53,20 @@ tests = ["pytest==9.0"]
 		t.Fatalf("%v %+v", err, got)
 	}
 }
+
+func TestExplicitScriptLocations(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"package.json":       `{"scripts":{"test:unit":"","test-old":""}}`,
+		"tests/package.json": `{"scripts":{"test-dev":"","local":""}}`,
+		"AGENTS.md":          "`npm run test-dev` and `npm run test:unit`\n`npm run test-old`\n`npm run local`\n\nThe `npm run test-*` scripts are in `tests/package.json`.",
+		"web/AGENTS.md":      "`npm run test-dev`",
+	})
+	expectIssues(t, dir, "AGENTS.md:2 dead-command", "AGENTS.md:3 dead-command", "web/AGENTS.md:1 dead-command")
+	gitTest(t, dir, "init", "-q")
+	commit(t, dir)
+	writeFile(t, filepath.Join(dir, "tests/package.json"), `{"scripts":{}}`)
+	got, err := inspect(dir, options{diff: "HEAD"})
+	if err != nil || len(got) != 1 || got[0].Line != 1 || got[0].Message != "npm target/script 'test-dev' not found in tests/package.json" {
+		t.Fatalf("%+v %v", got, err)
+	}
+}

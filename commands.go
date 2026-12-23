@@ -40,6 +40,55 @@ func (r *repository) nearest(doc string, names ...string) string {
 	}
 }
 
+type npmScope struct {
+	pattern, file string
+}
+
+var npmLocation = regexp.MustCompile("`npm run ([\\w.:-]+\\*?)` (?:scripts? (?:are|is) |(?:is|are) defined )in `([\\w./-]*package\\.json)`")
+
+// A guide may explain which package owns a family of scripts after
+// listing the commands. Only use an explicit, unambiguous location.
+func (c *checker) scriptLocations(blocks []block) []npmScope {
+	if !agentGuide(c.doc) {
+		return nil
+	}
+	var scopes []npmScope
+	for _, b := range blocks {
+		if b.kind != proseBlock {
+			continue
+		}
+		for _, m := range npmLocation.FindAllStringSubmatch(b.text, -1) {
+			if path.Base(m[2]) != "package.json" {
+				continue
+			}
+			for _, file := range candidates(c.doc, m[2], "inline") {
+				if c.repo.files[file] {
+					scopes = append(scopes, npmScope{m[1], file})
+				}
+			}
+		}
+	}
+	return scopes
+}
+
+func (c *checker) npmManifest(target, fallback string) string {
+	selected := ""
+	for _, scope := range c.npmScopes {
+		match, _ := path.Match(scope.pattern, target)
+		if !match {
+			continue
+		}
+		if selected != "" && selected != scope.file {
+			return fallback
+		}
+		selected = scope.file
+	}
+	if selected == "" {
+		return fallback
+	}
+	return selected
+}
+
 func (c *checker) command(value string) error {
 	value = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(value), "$ "))
 	strict := agentGuide(c.doc)
@@ -67,6 +116,9 @@ func (c *checker) command(value string) error {
 		runner = "cargo"
 	}
 	file := c.repo.manifest(c.doc, runner)
+	if runner == "npm" {
+		file = c.npmManifest(target, file)
+	}
 	if file == "" {
 		if c.delta != nil {
 			for dir := path.Dir(c.doc); ; dir = path.Dir(dir) {

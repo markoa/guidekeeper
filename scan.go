@@ -40,6 +40,7 @@ type checker struct {
 	projects    map[string]map[string]bool
 	sections    map[string]map[string]bool
 	declared    map[string]map[string]bool
+	npmScopes   []npmScope
 	scripts     map[string]map[string]bool
 }
 
@@ -86,6 +87,7 @@ func (c *checker) check() error {
 		}
 		blocks, rules := markdown(doc, data)
 		c.doc, c.rules = doc, rules
+		c.npmScopes = c.scriptLocations(blocks)
 		for _, rule := range rules {
 			c.line = rule.line
 			if c.delta != nil {
