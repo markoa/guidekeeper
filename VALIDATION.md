@@ -1,6 +1,47 @@
 # Validating Guidekeeper
 
-## 48 open source projects
+## Independent audit
+
+Three fresh AI reviewers checked [20 apps](benchmarks/audit.md) without
+seeing Guidekeeper's results. They compared the docs with the code at
+the same commits. We committed the review in `282e057` before
+scoring and ran the offline checker from `a8ee126` on untouched checkouts.
+
+**Guidekeeper caught 3 of 111 discrepancies in files it reads by default.**
+It found Joplin's contributor link and two WeKan sandbox paths. Repeated
+mentions explain why those three problems produced 13 reports.
+
+| Primary issue in a default file | Caught | Missed | Example |
+| --- | ---: | ---: | --- |
+| Paths and links | 3 | 33 | [WeKan](benchmarks/audit.md#wekan) links to headings that no longer exist. |
+| APIs and app behavior | 0 | 31 | [Glance](benchmarks/audit.md#glance) reverses the input and return types of `formatTime`. |
+| Commands, examples and workflows | 0 | 20 | [Immich](benchmarks/audit.md#immich) suggests a Playwright project and spec that are gone. |
+| Versions and defaults | 0 | 17 | [Paperless-ngx](benchmarks/audit.md#paperless-ngx) documents two weeks for a cookie that lasts three. |
+| Conflicting instructions | 0 | 7 | [Mealie](benchmarks/audit.md#mealie) allows a ready PR in one guide and requires a draft in another. |
+
+The other **104 discrepancies** appeared in 61 files outside the default
+list, including package READMEs and agent skills. Adding those files via
+`include` caught three more broken links, in Excalidraw, Immich and Lemmy.
+That brought the total to **6 of 215**. We chose those extra files from
+the review, so this measures what adding the files alone could recover.
+
+A match had to identify the same problem. For example, Guidekeeper flagged
+[PhotoPrism](benchmarks/audit.md#photoprism) for a missing path on the
+exact line where two guides disagree about where to put scratch code.
+The conflict still counts as missed.
+
+WeKan alone accounts for 12 cases involving stale section links.
+The [link check](paths.go) drops everything after `#` and skips absolute
+URLs, including links back to the same repo. The [command check](commands.go)
+can confirm a script exists but cannot tell whether it still runs the
+promised tests. The [conflict check](conflicts.go) compares a few tool
+and version choices between guides at the same directory level.
+
+These counts describe the discrepancies the reviewers found. They
+sampled long manuals and may have missed other problems. We didn't
+evaluate `--semantic`, which needs a change to review.
+
+## Planted breaks in 48 projects
 
 [The benchmark](benchmarks/check.py) scans [20 apps](benchmarks/apps.txt)
 and [28 tools and libraries](benchmarks/tools.txt) at pinned commits.
@@ -104,3 +145,13 @@ python3 benchmarks/check.py ./guidekeeper
 ```
 
 To run just one suite, add `--suite apps` or `--suite tools` to the last command.
+
+For the independent comparison, use the existing findings printed under
+each app. Compare the reported problem with the [review](benchmarks/audit.md)
+at that file and line. The benchmark's pass count covers the planted
+checks and three known paths. It doesn't score the audit.
+
+To repeat the second scan, use a disposable checkout at the [pinned
+commit](benchmarks/apps.txt). Set `include` in `guidekeeper.toml` to the
+[default patterns](repo.go) plus each document under that app's **Other
+files** heading. Run `guidekeeper --format json` there.

@@ -22,6 +22,14 @@
 ## App benchmarks
 
 - [x] Add 20 apps and [review existing findings](VALIDATION.md#findings-in-the-untouched-apps).
+- [x] [Audit the same apps independently](VALIDATION.md#independent-audit)
+      and separate missed checks from files outside the default scan.
+- [ ] Check Markdown section links when the target file exists. Cover
+      renamed headings, duplicate headings and explicit anchors.
+- [ ] Test documented version requirements against package manifests.
+      Start with Actual's Node requirements and Glance's Go toolchain.
+- [ ] Check whether focused test commands select the promised tests.
+      Use Immich's Playwright projects and PhotoPrism's Go build tags.
 - [ ] Recognize tracked symlinks and submodule paths without reading
       outside the repo.
 - [ ] Check commands in the directory the guide specifies. Cover Jitsi's
@@ -35,6 +43,9 @@ Can an agent follow both instructions while doing the same task?
 
 - [ ] With `--semantic`, compare new or edited instructions with rules in
       other guides, even when no code changed. Include plain prose.
+- [ ] Replay the [app audit](benchmarks/audit.md) cases involving
+      conflicting instructions. Cover Mealie's draft PR rule and
+      Home Assistant's exceptions to the PR template.
 - [ ] Use directory scope and rule globs to find instructions that apply
       to the same files. Keep headings, conditions and exceptions with
       each rule. Send only the relevant passages to the model.
