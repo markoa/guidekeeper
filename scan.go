@@ -146,6 +146,9 @@ func (c *checker) checkLine(line string, shell bool) error {
 		return nil
 	}
 	c.checkConvention(line)
+	if err := c.requirement(line); err != nil {
+		return err
+	}
 	tokens := inlineCode(line)
 	if guide {
 		if err := c.playwright(line, tokens, false); err != nil {
