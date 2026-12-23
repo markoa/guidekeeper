@@ -131,7 +131,7 @@ def pinned_source(root, symbol, line, name):
     assert re.search(pattern, data.splitlines()[int(line) - 1]), (name, line, symbol)
     return name, symbol
 
-def exercise(root, original, *declaration):
+def exercise(root, original, *declaration, totals=None):
     name, symbol = pinned_source(root, *declaration) if declaration else source(root)
     qa = root / "guidekeeper-qa"
     qa.mkdir()
@@ -166,12 +166,20 @@ def exercise(root, original, *declaration):
     git(root, "add", "-f", "guidekeeper-qa/new.md")
     git(root, "commit", "-qm", "Move file, rename declaration, remove script")
     expected = [(1, "dead-path"), (2, "dead-symbol"), (3, "dead-command")]
-    return name, symbol, check_change(root, base, original, expected, name, symbol, replacement)
+    return name, symbol, check_change(root, base, original, expected, name, symbol, replacement, totals)
 
-def check_change(root, base, original, expected, name, symbol, replacement):
+def check_change(root, base, original, expected, name, symbol, replacement, totals=None):
     hints = []
-    for flags in [(), ("--diff", base)]:
-        findings = scan(root, *flags)
+    scans = [((), scan(root)), (("--diff", base), scan(root, "--diff", base))]
+    # Count both modes even if the first assertion fails. Keep case details private.
+    if totals is not None:
+        for flags, findings in scans:
+            mode = "diff" if flags else "full"
+            totals[mode] += 1
+            seen = {(i["line"], i["code"]) for i in findings if i["path"] == "guidekeeper-qa/AGENTS.md"}
+            for line, code in expected:
+                totals[mode, code] += (line, code) in seen
+    for flags, findings in scans:
         planted = [i for i in findings if i["path"] == "guidekeeper-qa/AGENTS.md"]
         assert [(i["line"], i["code"]) for i in planted] == expected, (flags, planted)
         rename = next(i for i in planted if i["code"] == "dead-symbol")
@@ -208,6 +216,7 @@ def test(suite, row):
     if len(fields) == 7:
         fields = fields[1:]  # drop the grammar or app category
     project, sha, branch, *declaration = fields
+    counts = Counter()
     try:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -215,13 +224,12 @@ def test(suite, row):
             original = scan(root)
             matched = verify_audit(project, original)
             if suite == "holdout":
-                counts = Counter(reports=len(original))
-            else:
-                counts = verify_reports(project, original)
+                counts.update(checkouts=1, reports=len(original))
+                _, _, hint = exercise(root, original, *declaration, totals=counts)
+                return hint, counts, matched
+            counts = verify_reports(project, original)
             run = exercise_language if suite == "languages" else exercise
             name, symbol, hint = run(root, original, *declaration)
-        if suite == "holdout":
-            return hint, counts, matched
         lines = [f"PASS {project} {name} {symbol} {hint}".rstrip()]
         for i in original:
             lines.append(f"  {i['path']}:{i['line']} {i['code']}  {i['message']}")
@@ -230,6 +238,7 @@ def test(suite, row):
     except Exception as error:
         if suite == "holdout":
             print("FAIL holdout", type(error).__name__, flush=True)
+            return None, counts, 0
         else:
             print("FAIL", project, repr(error), flush=True)
         return None
@@ -252,12 +261,15 @@ def run_suite(suite, pins):
     print(f"Checking {len(pins)} {suite}", flush=True)
     with ThreadPoolExecutor(max_workers=3) as pool:
         results = list(pool.map(lambda row: test(suite, row), pins))
-    passed = [result for result in results if result is not None]
+    passed = [result for result in results if result is not None and result[0] is not None]
     print(f"{len(passed)}/{len(pins)} projects passed")
-    print(f"{sum(bool(h) for h, _, _ in passed)}/{len(passed)} renames suggested in both scans")
-    counts = sum((c for _, c, _ in passed), Counter())
+    print(f"{sum(bool(h) for h, _, _ in passed)}/{len(pins)} renames suggested in both scans")
+    counts = sum((result[1] for result in results if result is not None), Counter())
     if suite == "holdout":
-        print(f"{counts['reports']} reports on untouched holdout checkouts")
+        print(f"{counts['reports']} reports on {counts['checkouts']} untouched holdout checkouts")
+        for mode in ("full", "diff"):
+            print(mode, *(f"{code} {counts[mode, code]}/{counts[mode]}"
+                          for code in ("dead-path", "dead-symbol", "dead-command")))
         return len(passed) == len(pins)
     print(f"Existing findings: {counts['confirmed']} confirmed, "
           f"{counts['false']} false alarms, {counts['unverified']} unverified")
