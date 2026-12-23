@@ -8,7 +8,7 @@ Readme, and docs against your code and tells you when they fall out of sync.
 Guidekeeper runs in two layers.
 
 The first layer is deterministic static analysis. It scans your agent
-instruction files and docs, pulls our concrete references (eg. file paths,
+instruction files and docs, pulls out concrete references (e.g., file paths,
 globs, shell commands, function and error names) and checks them against your
 repo and Git history.
 
@@ -17,10 +17,9 @@ can't see, such as rules that still mention existing files and functions, where
 the behavior underneath has changed.
 
 On a pull request, the static layer already knows which files changed and which
-exact paragraphs in your docs about them. With `--semantic`, Guidekeeper sends
-just the diff and those few paragraph to a model and asks: is this still true?
-
-> This README describes the planned CLI. Follow along in [TODO.md](TODO.md).
+paragraphs in your docs mention them. With `--semantic`, Guidekeeper sends
+the relevant diffs and paragraphs to [OpenAI](USAGE.md#optional-review)
+and asks whether the instructions still hold.
 
 ## An example
 
@@ -37,13 +36,17 @@ AGENTS.md:28  dead-test-path  pytest target tests/ifds does not exist
 1 issue.
 ```
 
-If a guide says “`OpenSession()` is defined in `./session.go`,”
-Guidekeeper can suggest `NewSession()` after a rename. It only looks
-for a match in that file.
+Fix the command in `AGENTS.md` and the check passes.
+
+```sh
+pytest tests/analysis/ifds tests/cli/test_dataflow.py
+```
 
 ## Try it
 
-With Go 1.24 or later, run `make install` from this checkout.
+[Download Guidekeeper](https://github.com/markoa/guidekeeper/releases/latest)
+and put the binary on your `PATH`. To build from source, run `make install`
+from this checkout with Go 1.24 or later.
 Then run `guidekeeper` in your repo, or point it at another directory with
 `guidekeeper ../my-project`.
 
@@ -75,7 +78,18 @@ guidekeeper --diff origin/main  # The whole branch, including local changes
 
 Guidekeeper reports only new problems, even if you never touched the guide.
 It compares your working tree with the last commit your branch and the
-given ref have in common. In GitHub Actions, set `fetch-depth: 0` on checkout.
+given ref have in common.
+
+For pull requests, add these steps to a [GitHub Actions job](USAGE.md#github-actions).
+
+```yaml
+- uses: actions/checkout@v7
+  with:
+    fetch-depth: 0
+- uses: markoa/guidekeeper@v0.1.0
+  with:
+    diff: ${{ github.event.pull_request.base.sha }}
+```
 
 ## Output
 

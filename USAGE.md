@@ -85,16 +85,24 @@ advisory. A provider failure retains static results and exits with code 2.
 
 ## GitHub Actions
 
-This checkout includes a composite action that builds from source. To
-check Guidekeeper itself, use these steps in a job with read access.
+Save this workflow as `.github/workflows/guidekeeper.yml`. The Action
+builds Guidekeeper from source and checks for new problems on each pull request.
 
 ```yaml
-- uses: actions/checkout@v4
-  with:
-    fetch-depth: 0
-- uses: ./
-  with:
-    diff: origin/main
+name: Guidekeeper
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: markoa/guidekeeper@v0.1.0
+        with:
+          diff: ${{ github.event.pull_request.base.sha }}
 ```
 
 Leave out `diff` for a full scan. No key is needed for either static scan.
