@@ -36,6 +36,7 @@ type checker struct {
 	line        int
 	rules       []ruleGlob
 	github      *string
+	projects    map[string]map[string]bool
 	sections    map[string]map[string]bool
 	declared    map[string]map[string]bool
 	scripts     map[string]map[string]bool
@@ -137,12 +138,20 @@ func (c *checker) checkLine(line string, shell bool) error {
 	guide := agentGuide(c.doc)
 	if shell {
 		if guide {
+			if err := c.playwright(line, nil, true); err != nil {
+				return err
+			}
 			return c.command(line)
 		}
 		return nil
 	}
 	c.checkConvention(line)
 	tokens := inlineCode(line)
+	if guide {
+		if err := c.playwright(line, tokens, false); err != nil {
+			return err
+		}
+	}
 	if c.delta != nil {
 		c.scoped = map[string]bool{}
 	}

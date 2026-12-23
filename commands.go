@@ -22,10 +22,15 @@ var recipe = regexp.MustCompile(`^([\w][\w.-]*)(?:\s+[^:\n]+)?\s*:`)
 var cargoBinary = regexp.MustCompile(`^([^/]+?)(?:\.rs|/main\.rs)$`)
 
 func (r *repository) manifest(doc, runner string) string {
+	return r.nearest(doc, manifests[runner])
+}
+func (r *repository) nearest(doc string, names ...string) string {
 	for dir := path.Dir(doc); ; dir = path.Dir(dir) {
-		name := path.Join(dir, manifests[runner])
-		if r.files[name] {
-			return name
+		for _, base := range names {
+			name := path.Join(dir, base)
+			if r.files[name] {
+				return name
+			}
 		}
 		if dir == "." {
 			return ""
