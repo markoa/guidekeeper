@@ -34,7 +34,10 @@ func (c *checker) sourceReference(t token, tokens []token, previous string) stri
 		if newOrOutputPath.MatchString(previous + " " + t.before) {
 			return ""
 		}
-		if strings.HasSuffix(p, "/...") || exampleDirectory.MatchString(p) || negativeInstruction.MatchString(t.before) {
+		if exampleDirectory.MatchString(p) || negativeInstruction.MatchString(t.before) {
+			return ""
+		}
+		if strings.HasSuffix(p, "/...") && strings.HasSuffix(t.before, "no ") && strings.HasPrefix(t.after, " prefix") {
 			return ""
 		}
 		if strings.HasPrefix(p, "./") && fromRoot.MatchString(t.after) {

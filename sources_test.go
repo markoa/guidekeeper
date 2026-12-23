@@ -65,7 +65,7 @@ func TestDocumentationSourcePaths(t *testing.T) {
 func TestNonliteralAgentPaths(t *testing.T) {
 	dir := fixture(t, map[string]string{
 		"docs/AGENTS.md": "Run `./build` from the repository root.\n" +
-			"Add `pkg/tests/YourExample/`. Go packages use `pkg/...`.\n" +
+			"Add `pkg/tests/YourExample/`. Use no `pkg/...` prefix.\n" +
 			"Don't attempt to create tests in the `./tmp` directory.\n" +
 			"## Naming history\n\nThe old name was `pkg/before`.\n\n## Build\n\nRead `pkg/current`.\n" +
 			"Run `./build`.\n",
