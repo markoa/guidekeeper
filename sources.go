@@ -1,0 +1,61 @@
+package main
+
+import (
+	"path"
+	"regexp"
+	"strings"
+)
+
+var sourcePath = regexp.MustCompile(`^[\w-]+/(?:[\w.-]+/)*[\w.-]+\.(?:ts|tsx|js|jsx|py|go|rs|rb|java|sh|ex|exs)$`)
+var sourceDir = regexp.MustCompile(`^[\w-]+/src/(?:[\w-]+/)+[\w-]+/?$`)
+var scriptName = regexp.MustCompile(`^[\w.-]+\.(?:sh|js|mjs|cjs|py)$`)
+var scriptLabel = regexp.MustCompile(`(?i)\bruns? [\w -]*script\W*$`)
+var rootDotfile = regexp.MustCompile(`^/\.[\w.-]+$`)
+
+// Proposals, historical records and example paths often name files
+// that aren't meant to exist in the working tree.
+var historicalDoc = regexp.MustCompile(`(?i)(?:changelog|release[-_ ]?notes|\b20\d\d-\d\d-\d\d\b)`)
+var hypothetical = regexp.MustCompile(`(?i)\b(?:example|create|created|deleted|removed|renamed|split|scaffold|proposed)\b|\(new\)`)
+
+func (c *checker) sourceReference(t token, tokens []token) string {
+	p := t.value
+	if agentGuide(c.doc) {
+		if c.explicit(t) {
+			return p
+		}
+		if rootDotfile.MatchString(p) {
+			for _, other := range tokens {
+				if rootDotfile.MatchString(other.value) && c.repo.files[other.value[1:]] {
+					return p[1:]
+				}
+			}
+		}
+		return ""
+	}
+	if historicalDoc.MatchString(c.doc) || hypothetical.MatchString(t.before) || hypothetical.MatchString(t.after) {
+		return ""
+	}
+	if scriptName.MatchString(p) && scriptLabel.MatchString(t.before) && !c.hasScript(p) {
+		return p
+	}
+	if !c.explicit(t) || strings.Contains(p, "..") {
+		return ""
+	}
+	if sourcePath.MatchString(p) && c.repo.dirs[path.Dir(p)] && (strings.Count(p, "/") >= 2 || strings.HasSuffix(t.before, "** (")) {
+		return p
+	}
+	root, _, _ := strings.Cut(p, "/")
+	if sourceDir.MatchString(p) && c.repo.dirs[root+"/src"] {
+		return p
+	}
+	return ""
+}
+
+func (c *checker) hasScript(name string) bool {
+	for file := range c.repo.files {
+		if path.Base(file) == name {
+			return true
+		}
+	}
+	return false
+}

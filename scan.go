@@ -137,21 +137,21 @@ func (c *checker) checkLine(line string, shell bool) error {
 	if err := c.declarations(line, tokens); err != nil {
 		return err
 	}
-	if guide || c.delta != nil {
-		for _, t := range tokens {
-			if generated.MatchString(t.after) || forbidden.MatchString(t.before) {
-				continue
-			}
+	for _, t := range tokens {
+		if generated.MatchString(t.after) || forbidden.MatchString(t.before) {
+			continue
+		}
+		if guide || c.delta != nil {
 			if err := c.command(t.value); err != nil {
 				return err
 			}
-			if guide && c.explicit(t) {
-				if err := c.checkPath(t.value, "inline"); err != nil {
-					return err
-				}
-			} else if c.delta != nil {
-				c.linkToken(t)
+		}
+		if file := c.sourceReference(t, tokens); file != "" {
+			if err := c.checkPath(file, "inline"); err != nil {
+				return err
 			}
+		} else if c.delta != nil {
+			c.linkToken(t)
 		}
 	}
 	prose := withoutCode(line, tokens)
