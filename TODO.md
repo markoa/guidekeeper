@@ -40,6 +40,21 @@
 - [x] Test valid examples and code-only changes. Rerun all 48 projects,
       review every new finding and [count false alarms separately](VALIDATION.md#new-findings-on-untouched-projects).
 
+### Reduce false alarms on the pinned projects
+
+- [ ] Protect all 82 confirmed reports before changing the checker.
+      Track the 38 false alarms and two unverified links separately.
+- [ ] Recognize ten references to valid symlinks and one submodule
+      without reading outside the checkout.
+- [ ] Recognize Python and declared tools in five `uv run` commands.
+- [ ] Check three Go identifiers and one `...` package pattern.
+- [ ] Resolve three npm commands in the directory the guide specifies.
+- [ ] Recognize three build outputs and one directory placeholder.
+- [ ] Distinguish two historical mentions of a deleted script and one
+      file explicitly attributed to another project.
+- [ ] Rerun all 48 projects and compare individual findings in addition
+      to the planted breaks and unchanged references.
+
 ### Further checks
 
 - [ ] Test the new checks on fresh projects before estimating precision
@@ -48,12 +63,8 @@
       parsers. Include Go build tags and CLI option declarations.
 - [ ] Use the 56 remaining cases to test semantic review of behavior,
       workflows, conditional defaults and conflicting instructions.
-- [ ] Recognize tracked symlinks and submodule paths without reading
-      outside the repo.
-- [ ] Check commands in the directory the guide specifies. Cover Jitsi's
-      nested npm project and `uv run` commands that use installed tools.
-- [ ] Distinguish Go names, placeholders, and build outputs from missing paths.
-- [ ] Cover references to other repos and files described as deleted.
+- [ ] Test semantic review on the eight remaining WeKan references to
+      Omi files. The guide switches repositories across paragraphs.
 
 ## Semantic conflict detection
 
