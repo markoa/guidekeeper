@@ -30,11 +30,11 @@ var newOrOutputPath = regexp.MustCompile(`(?i)\b(?:a new|writes? [^.\x60]*\bfile
 
 func (c *checker) sourceReference(t token, tokens []token, previous string) string {
 	p := t.value
-	if !agentGuide(c.doc) && versionedPlan.MatchString(c.doc) {
+	if templateName.MatchString(p) || (!agentGuide(c.doc) && versionedPlan.MatchString(c.doc)) {
 		return ""
 	}
 	if agentGuide(c.doc) {
-		if templateName.MatchString(p) || ignoredOutput.MatchString(t.after) || nonSource.MatchString(previous+" "+t.before) || c.relativeToDirectory(t, tokens) {
+		if ignoredOutput.MatchString(t.after) || nonSource.MatchString(previous+" "+t.before) || c.relativeToDirectory(t, tokens) {
 			return ""
 		}
 		if strings.HasSuffix(strings.TrimSpace(t.before), "→") && strings.Contains(strings.ToLower(t.before), "decode") {

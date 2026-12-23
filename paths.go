@@ -148,6 +148,9 @@ func (c *checker) checkPath(p, source string) error {
 		if len(options) == 0 || c.repo.docPage(options[0]) {
 			return nil
 		}
+		if asset := c.repo.hugoImage(c.doc, p); asset != "" {
+			options = append(options, asset)
+		}
 		if c.doc == ".github/copilot-instructions.md" && strings.HasPrefix(p, ".github/") {
 			options = append(options, path.Clean(p))
 		}
@@ -229,4 +232,33 @@ func inBounds(data []byte, m []string) bool {
 	}
 	column, _ := strconv.Atoi(m[4])
 	return column >= 1 && column <= utf8.RuneCount(bytes.TrimSuffix(lines[start-1], []byte("\r")))+1
+}
+
+// Hugo's default page URL adds a directory for the page name. A relative
+// image link there can point into static/ even though the source path
+// doesn't exist. Require a site config and the actual asset.
+func (r *repository) hugoImage(doc, link string) string {
+	switch strings.ToLower(path.Ext(link)) {
+	case ".jpg", ".jpeg", ".png", ".svg", ".gif", ".webp":
+	default:
+		return ""
+	}
+	config := r.nearest(doc, "hugo.yaml", "hugo.toml", "hugo.json")
+	if config == "" {
+		return ""
+	}
+	root := path.Dir(config)
+	page, ok := strings.CutPrefix(doc, path.Join(root, "content")+"/")
+	if !ok {
+		return ""
+	}
+	page = strings.TrimSuffix(page, ".md")
+	if path.Base(page) == "index" || path.Base(page) == "_index" {
+		page = path.Dir(page)
+	}
+	name := path.Join(root, "static", path.Join("/", page, link))
+	if r.files[name] {
+		return name
+	}
+	return ""
 }
