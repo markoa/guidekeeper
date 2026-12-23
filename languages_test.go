@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -100,6 +101,7 @@ var examples = []struct{ language, file, name, source string }{
 }
 
 func TestLanguageCoverage(t *testing.T) {
+	t.Setenv("PATH", "")
 	tested := map[string]bool{}
 	for _, ex := range examples {
 		tested[ex.language] = true
@@ -118,5 +120,44 @@ func TestLanguageCoverage(t *testing.T) {
 		if name, ok := strings.CutPrefix(tag, "grammar_subset_"); ok && !tested[name] {
 			t.Errorf("no fixture for %s", name)
 		}
+	}
+}
+
+func TestLanguageRenames(t *testing.T) {
+	// Change the source only. The same guide must be clean at the base
+	// revision and identify each renamed declaration in the current tree.
+	files := map[string]string{}
+	var guide strings.Builder
+	var paths []string
+	for _, ex := range examples {
+		file := fmt.Sprintf("examples/%d/%s", len(paths), ex.file)
+		paths = append(paths, file)
+		files[file] = ex.source + "\n"
+		fmt.Fprintf(&guide, "See `%s` defined in `%s`.\n", ex.name, file)
+	}
+	files["AGENTS.md"] = guide.String()
+	dir := fixture(t, files)
+	gitTest(t, dir, "init", "-q")
+	commit(t, dir)
+	for i, ex := range examples {
+		updated := strings.ReplaceAll(files[paths[i]], ex.name, ex.name+"2")
+		writeFile(t, filepath.Join(dir, paths[i]), updated)
+	}
+	got, err := inspect(dir, options{diff: "HEAD"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := map[int]issue{}
+	for _, item := range got {
+		lines[item.Line] = item
+	}
+	for i, ex := range examples {
+		item := lines[i+1]
+		if item.Code != "dead-symbol" || !strings.Contains(item.Message, paths[i]) || item.Hint != "did you mean "+ex.name+"2?" {
+			t.Errorf("%s (%s): %+v", ex.language, ex.file, item)
+		}
+	}
+	if len(got) != len(examples) {
+		t.Errorf("got %d issues, want %d", len(got), len(examples))
 	}
 }
