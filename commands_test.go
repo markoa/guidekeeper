@@ -31,3 +31,25 @@ func TestAmbiguousManifests(t *testing.T) {
 		"AGENTS.md": "`make deploy` and `npm run serve` and `just build`.",
 	}))
 }
+
+func TestUVExecutables(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"pyproject.toml": `[project]
+dependencies = ["ruff>=0.1", "my-toolkit"]
+[project.optional-dependencies]
+preview = ["prek[extra] ~= 0.4"]
+[dependency-groups]
+dev = [{include-group = "tests"}, "pytest-asyncio"]
+tests = ["pytest==9.0"]
+`,
+		"AGENTS.md": "~~~bash\nuv run python app.py\nuv run python3.12 -m pytest tests/missing.py\nuv run pytest\nuv run ruff\nuv run prek\nuv run my-tool\nuv run deploy\n~~~",
+	})
+	expectIssues(t, dir, "AGENTS.md:3 dead-test-path", "AGENTS.md:7 dead-command", "AGENTS.md:8 dead-command")
+	gitTest(t, dir, "init", "-q")
+	commit(t, dir)
+	writeFile(t, filepath.Join(dir, "pyproject.toml"), "[dependency-groups]\ndev=['pytest-asyncio','ruff','prek']")
+	got, err := inspect(dir, options{diff: "HEAD"})
+	if err != nil || len(got) != 1 || got[0].Line != 4 || got[0].Code != "dead-command" {
+		t.Fatalf("%v %+v", err, got)
+	}
+}
