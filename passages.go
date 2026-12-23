@@ -3,6 +3,7 @@ package main
 import (
 	"maps"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -95,4 +96,37 @@ func (c *checker) checkBlock(b block) error {
 		c.selected = append(c.selected, passage{b, slices.Sorted(maps.Keys(c.linked))})
 	}
 	return nil
+}
+
+var versionNumber = regexp.MustCompile(`^\d+(?:\.\d+)+$`)
+var mixedCase = regexp.MustCompile(`[a-z][A-Z]`)
+var namedSymbol = regexp.MustCompile(`(?i)\b(?:function|symbol|class|type|error|exception|method)\s*$`)
+
+func looksLikePath(name string) bool {
+	return name != "." && name != ".." && pathChars.MatchString(name) && !versionNumber.MatchString(name) &&
+		(localFile(name) || strings.HasPrefix(name, ".") || strings.ContainsAny(name, "/*?["))
+}
+
+// Bare symbols and paths in tutorials can help select a paragraph for
+// semantic review, but aren't evidence of a broken reference.
+func (c *checker) linkToken(t token) {
+	if looksLikePath(t.value) {
+		for _, file := range candidates(c.doc, t.value, "inline") {
+			if c.explicit(t) || c.repo.files[file] {
+				c.linkChanges([]string{file}, strings.ContainsAny(file, "*?["))
+			}
+		}
+		return
+	}
+	match := symbolName.FindStringSubmatch(t.value)
+	if match == nil || !(strings.HasSuffix(t.value, "()") || mixedCase.MatchString(t.value) || namedSymbol.MatchString(t.before)) {
+		return
+	}
+	name := match[1]
+	if c.scoped[name] || slices.Contains(c.cfg.IgnoreSymbols, name) {
+		return
+	}
+	for _, file := range c.delta.symbols[name] {
+		c.linked[file] = true
+	}
 }

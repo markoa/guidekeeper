@@ -73,6 +73,7 @@ func TestUsageErrors(t *testing.T) {
 		{filepath.Join(t.TempDir(), "missing")},
 		{"--root", "."},
 		{"--affected", "HEAD"},
+		{"--broad"},
 		{"--semantic"},
 		{".", "."},
 		{"--format", "json", ".", "."},

@@ -41,6 +41,27 @@ func TestReviewEvidence(t *testing.T) {
 	}
 }
 
+func TestBareSymbolLinksToReviewWithoutStaticIssue(t *testing.T) {
+	t.Setenv("OPENAI_API_KEY", "fixture")
+	dir := fixture(t, map[string]string{
+		"README.md":  "Call `open_session()` to start.",
+		"session.py": "def open_session(): pass\n",
+	})
+	gitTest(t, dir, "init", "-qb", "main")
+	commit(t, dir)
+	writeFile(t, filepath.Join(dir, "session.py"), "def new_session(): pass\n")
+	check := &review{Omitted: map[string]int{}, request: func(p evidence, model, key string) ([]verdict, error) {
+		if len(p.Diffs) != 1 || !strings.Contains(p.Diffs["session.py"], "-def open_session") {
+			t.Fatalf("unexpected evidence: %+v", p)
+		}
+		return nil, nil
+	}}
+	got, err := inspect(dir, options{diff: "HEAD", review: check})
+	if err != nil || len(got) != 0 || check.Checked != 1 || check.Error != nil {
+		t.Fatalf("%v %+v %+v", err, check, got)
+	}
+}
+
 func TestReviewFailurePreservesStaticIssues(t *testing.T) {
 	t.Setenv("OPENAI_API_KEY", "")
 	dir := fixture(t, map[string]string{"AGENTS.md": "Read `./new.py` and `./missing.py`.\n", "missing.py": "x=1"})

@@ -3,7 +3,6 @@ package main
 import (
 	"cmp"
 	"slices"
-	"strings"
 )
 
 type issue struct {
@@ -18,16 +17,15 @@ type issue struct {
 
 type options struct {
 	review *review
-	broad  bool
 	diff   string
 }
+
 type checker struct {
 	baseDirs map[string]bool
 	delta    *changeSet
 	selected []passage
 	linked   map[string]bool
 	options
-	global      map[string]string
 	scoped      map[string]bool
 	missing     map[issue][]string
 	conventions []convention
@@ -74,11 +72,6 @@ func (c *checker) check() error {
 		return err
 	}
 	c.cfg = cfg
-	if c.broad {
-		if err := c.indexSymbols(); err != nil {
-			return err
-		}
-	}
 	c.missing = make(map[issue][]string)
 	c.declared = make(map[string]map[string]bool)
 	c.scripts = make(map[string]map[string]bool)
@@ -127,20 +120,22 @@ func (c *checker) sortIssues() {
 }
 
 func (c *checker) checkLine(line string, shell bool) error {
+	guide := agentGuide(c.doc)
 	if shell {
-		if agentGuide(c.doc) || c.broad {
+		if guide {
 			return c.command(line)
 		}
 		return nil
 	}
 	c.checkConvention(line)
 	tokens := inlineCode(line)
-	c.scoped = map[string]bool{}
+	if c.delta != nil {
+		c.scoped = map[string]bool{}
+	}
 	if err := c.declarations(line, tokens); err != nil {
 		return err
 	}
-	strict := agentGuide(c.doc) || c.broad
-	if strict || c.review != nil {
+	if guide || c.delta != nil {
 		for _, t := range tokens {
 			if generated.MatchString(t.after) || forbidden.MatchString(t.before) {
 				continue
@@ -148,20 +143,12 @@ func (c *checker) checkLine(line string, shell bool) error {
 			if err := c.command(t.value); err != nil {
 				return err
 			}
-			if c.broad || c.review != nil {
-				c.checkGlobal(t)
-			}
-			if strict && (c.explicit(t) || c.broad && looksLikePath(t.value)) {
-				if err := c.checkPath(strings.TrimPrefix(t.value, "@"), "inline"); err != nil {
+			if guide && c.explicit(t) {
+				if err := c.checkPath(t.value, "inline"); err != nil {
 					return err
 				}
-			} else if c.review != nil && looksLikePath(t.value) {
-				names := candidates(c.doc, t.value, "inline")
-				for _, file := range names {
-					if c.explicit(t) || c.repo.files[file] {
-						c.linkChanges([]string{file}, strings.ContainsAny(file, "*?["))
-					}
-				}
+			} else if c.delta != nil {
+				c.linkToken(t)
 			}
 		}
 	}

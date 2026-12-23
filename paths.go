@@ -90,7 +90,7 @@ func (c *checker) checkPath(p, source string) error {
 	if p == "" || p == "." || p == ".." || strings.HasPrefix(p, "/") || strings.Contains(p, "://") || placeholder.MatchString(p) || (source != "pytest" && !pathChars.MatchString(p)) {
 		return nil
 	}
-	if source == "link" && !c.broad && !localFile(p) {
+	if source == "link" && !localFile(p) {
 		return nil
 	}
 	options := candidates(c.doc, p, source)

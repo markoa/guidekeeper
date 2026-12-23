@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"path/filepath"
+	"testing"
+)
 
 func TestGrammars(t *testing.T) {
 	for file, code := range map[string]string{
@@ -31,15 +34,48 @@ func TestScopedSymbols(t *testing.T) {
 	expectIssues(t, dir, "AGENTS.md:1 dead-symbol")
 }
 
-func TestBroad(t *testing.T) {
+func TestBareReferencesStayQuiet(t *testing.T) {
 	dir := fixture(t, map[string]string{
-		"src/session.ts": "export class SessionExpiredError {}",
-		"AGENTS.md":      "Catch `TokenExpiredError`.\nUse `SessionExpiredError`.\nSee [route](start).",
-		"README.md":      "Read `other.md`.",
+		"AGENTS.md":    "Catch `TokenExpiredError`.\nCall `openSession()`.\nSee [route](start).",
+		"README.md":    "Read `other.md`. Run `pytest tests/example.py`.\n\n~~~sh\nnpm run missing\n~~~",
+		"package.json": "{}",
 	})
 	expectIssues(t, dir)
-	got, err := inspect(dir, options{broad: true})
-	if err != nil || len(got) != 3 || got[0].Hint != "did you mean SessionExpiredError (src/session.ts)?" {
+}
+
+func TestRenameSuggestionUsesOnlyTheNamedFile(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"src/session.ts": "export class TokenExpiredError {}",
+		"src/other.ts":   "export class TokenExpiredError {} export class TokenExpiredErr {}",
+		"AGENTS.md":      "`TokenExpiredError` is defined in `./src/session.ts`.",
+	})
+	gitTest(t, dir, "init", "-qb", "main")
+	commit(t, dir)
+	expectIssues(t, dir)
+	writeFile(t, filepath.Join(dir, "src/session.ts"), "export class SessionExpiredError {}")
+	for _, opts := range []options{{}, {diff: "HEAD"}} {
+		got, err := inspect(dir, opts)
+		if err != nil || len(got) != 1 || got[0].Code != "dead-symbol" || got[0].Hint != "did you mean SessionExpiredError?" {
+			t.Fatalf("%+v %v", got, err)
+		}
+	}
+}
+
+func TestNoSpeculativeRenameHints(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"app.py": "def unrelated(): pass\ndef readUser(): pass\ndef readUses(): pass\n" +
+			"def buildClient(): pass\ndef test_it(): pass\ndef test_it2V2(): pass\n",
+		"guidekeeper.toml": `ignore_symbols=["buildClient"]`,
+		"AGENTS.md": "`./app.py` defines `open()`.\n`./app.py` defines `readUse()`.\n" +
+			"`./app.py` defines `buildClients()`.\n`./app.py` defines `test_it2()`.",
+	})
+	got, err := scan(dir)
+	if err != nil || len(got) != 4 {
 		t.Fatalf("%+v %v", got, err)
+	}
+	for _, i := range got {
+		if i.Code != "dead-symbol" || i.Hint != "" {
+			t.Errorf("unexpected issue: %+v", i)
+		}
 	}
 }

@@ -8,7 +8,6 @@ the repository root and includes untracked files.
 | --- | --- |
 | `guidekeeper --diff HEAD` | New problems in uncommitted changes |
 | `guidekeeper --diff origin/main` | New problems on the branch, including uncommitted changes |
-| `guidekeeper --broad` | Extra guesses about bare names, inline paths and tutorial commands |
 | `guidekeeper --format json` | Findings in `issues`, timing in `elapsed_ms`, and semantic check results |
 
 `--diff REF` compares the merge base of `HEAD` and `REF` with your files
@@ -24,9 +23,10 @@ Guidekeeper walks the directory, skips `.git` and applies local `.gitignore`
 patterns, including nested rules and negation. Global Git excludes and
 `.git/info/exclude` only apply to Git's file list.
 
-Checks favor explicit references such as `./src/app.go` and statements
-like “`Open()` is defined in `./src/app.go`.” A bare name can mean many
-things. Use `--broad` for manual review if you want to see those guesses.
+For a statement like “`OpenSession()` is defined in `./session.go`,”
+Guidekeeper checks declarations in that file. If the name is missing,
+it suggests a similar name when there's one clear match. It skips names
+listed in `ignore_symbols`. A bare mention like `OpenSession()` stays quiet.
 
 ## Optional review
 

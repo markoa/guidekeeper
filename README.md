@@ -37,6 +37,10 @@ AGENTS.md:28  dead-test-path  pytest target tests/ifds does not exist
 1 issue.
 ```
 
+If a guide says “`OpenSession()` is defined in `./session.go`,”
+Guidekeeper can suggest `NewSession()` after a rename. It only looks
+for a match in that file.
+
 ## Try it
 
 With Go 1.24 or later, run `go install .` from this checkout.
@@ -44,7 +48,7 @@ Then run `guidekeeper` in your repo, or point it at another directory with
 `guidekeeper ../my-project`.
 
 Static checks run offline and never execute commands from your docs.
-Git is optional unless you want rename hints or `--diff`.
+Git is optional unless you want to trace file moves or use `--diff`.
 
 ## Configuration
 

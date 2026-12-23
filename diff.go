@@ -37,7 +37,7 @@ func (c *checker) checkDiff() error {
 
 	var previous []issue
 	err = snapshot(dir, base, func(r *repository) error {
-		before := checker{repo: r, options: options{broad: c.broad}}
+		before := checker{repo: r}
 		if err := before.check(); err != nil {
 			return err
 		}

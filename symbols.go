@@ -14,6 +14,7 @@ import (
 	"github.com/odvcencio/gotreesitter/grammars/rust"
 	"github.com/odvcencio/gotreesitter/grammars/tsx"
 	"github.com/odvcencio/gotreesitter/grammars/typescript"
+	"github.com/pmezard/go-difflib/difflib"
 )
 
 func set(words string) map[string]bool {
@@ -97,7 +98,9 @@ func (c *checker) declarations(line string, tokens []token) error {
 			continue
 		}
 		name := match[1]
-		c.scoped[name] = true
+		if c.delta != nil {
+			c.scoped[name] = true
+		}
 		if slices.Contains(c.cfg.IgnoreSymbols, name) {
 			continue
 		}
@@ -117,7 +120,39 @@ func (c *checker) declarations(line string, tokens []token) error {
 		}
 		if names := c.declared[file]; names != nil && !names[name] {
 			c.report("dead-symbol", name+" not declared in "+file)
+			if suggestion := closestSymbol(name, names, c.cfg.IgnoreSymbols); suggestion != "" {
+				c.issues[len(c.issues)-1].Hint = "did you mean " + suggestion + "?"
+			}
 		}
 	}
 	return nil
+}
+
+// A near tie is ambiguous. For example, test_it and test_it2V2 are
+// both plausible replacements for test_it2.
+func closestSymbol(name string, names map[string]bool, ignored []string) string {
+	const minSimilarity = 0.62
+	const minLead = 0.05
+	var best string
+	var score, second float64
+	matcher := difflib.NewMatcher(nil, strings.Split(name, ""))
+	for candidate := range names {
+		if slices.Contains(ignored, candidate) {
+			continue
+		}
+		matcher.SetSeq1(strings.Split(candidate, ""))
+		if matcher.RealQuickRatio() < minSimilarity || matcher.QuickRatio() < minSimilarity {
+			continue
+		}
+		ratio := matcher.Ratio()
+		if ratio > score {
+			best, score, second = candidate, ratio, score
+		} else if ratio > second {
+			second = ratio
+		}
+	}
+	if score < minSimilarity || score-second < minLead {
+		return ""
+	}
+	return best
 }

@@ -28,7 +28,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 	var opts options
 	semantic := flags.Bool("semantic", false, "send linked paragraphs and diffs to OpenAI (requires --diff)")
 	flags.StringVar(&opts.diff, "diff", "", "compare the working tree with the merge base of HEAD and `REF`")
-	flags.BoolVar(&opts.broad, "broad", false, "also check ambiguous paths, commands and unqualified symbols")
 	version := flags.Bool("version", false, "print the build version")
 	format := flags.String("format", "text", "output format (text or json)")
 
