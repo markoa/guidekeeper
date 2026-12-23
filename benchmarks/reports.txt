@@ -1,0 +1,122 @@
+confirmed LemmyNet/lemmy README.md:42 dead-path RELEASES.md does not exist
+confirmed actualbudget/actual AGENTS.md:373 dead-path .cursorignore does not exist
+false actualbudget/actual AGENTS.md:390 dead-glob packages/*/lib-dist/ matches no files
+false actualbudget/actual AGENTS.md:391 dead-glob packages/*/dist/ matches no files
+false actualbudget/actual AGENTS.md:392 dead-glob packages/*/build/ matches no files
+confirmed actualbudget/actual AGENTS.md:566 version-mismatch documented Node minimum is 22, package.json requires 22.18.0 or later
+confirmed glanceapp/glance README.md:376 version-mismatch documented Go minimum is 1.23, go.mod requires 1.27.5 or later
+confirmed immich-app/immich docs/docs/developer/devcontainers.md:205 dead-path container-server-post-create.sh does not exist
+confirmed immich-app/immich docs/docs/developer/pr-checklist.md:81 dead-path server/src/infra/src/entities does not exist
+unverified immich-app/immich docs/docs/features/command-line-interface.md:164 dead-path docs/features/libraries.md does not exist
+unverified immich-app/immich docs/docs/features/partner-sharing.md:3 dead-path docs/features/user-settings.md does not exist
+confirmed immich-app/immich e2e/AGENTS.md:13 dead-project Playwright project ui not found in e2e/playwright.config.ts
+confirmed immich-app/immich e2e/AGENTS.md:13 dead-test-path Playwright spec src/specs/web/album.e2e-spec.ts does not exist
+false immich-app/immich machine-learning/AGENTS.md:14 dead-command python-script target/script 'pytest' not found in machine-learning/pyproject.toml
+false immich-app/immich server/AGENTS.md:24 dead-path e2e/test-assets does not exist
+false jitsi/jitsi-meet CLAUDE.md:21 dead-command npm target/script 'test-single' not found in package.json
+false jitsi/jitsi-meet CLAUDE.md:22 dead-command npm target/script 'test-dev' not found in package.json
+false jitsi/jitsi-meet CLAUDE.md:23 dead-command npm target/script 'test-dev-single' not found in package.json
+false jitsi/jitsi-meet CLAUDE.md:141 dead-glob react/features/[feature-name]/ matches no files
+false jitsi/jitsi-meet resources/prosody-plugins/CLAUDE.md:32 dead-path doc/tokens.md does not exist
+confirmed laurent22/joplin CLAUDE.md:31 dead-path CONTRIBUTING.md does not exist
+false mealie-recipes/mealie AGENTS.md:108 dead-command python-script target/script 'python' not found in pyproject.toml
+false mealie-recipes/mealie AGENTS.md:109 dead-command python-script target/script 'pytest' not found in pyproject.toml
+confirmed mealie-recipes/mealie docs/docs/contributors/developers-guide/maintainers.md:57 dead-path .github/workflows/partial-builder.yml does not exist
+false paperless-ngx/paperless-ngx AGENTS.md:40 dead-command python-script target/script 'pytest' not found in pyproject.toml
+false paperless-ngx/paperless-ngx AGENTS.md:42 dead-command python-script target/script 'prek' not found in pyproject.toml
+confirmed paperless-ngx/paperless-ngx docs/development.md:303 dead-path src-ui/src/app/app.module.ts does not exist
+confirmed paperless-ngx/paperless-ngx docs/development.md:331 dead-path src/paperless/settings.py does not exist
+confirmed photoprism/photoprism README.md:111 dead-path assets/README.md does not exist
+false photoprism/photoprism internal/AGENTS.md:23 dead-path internal/... does not exist
+false photoprism/photoprism internal/config/AGENTS.md:14 dead-path pkg/fs.ConfigFilePath does not exist
+false photoprism/photoprism internal/service/cluster/AGENTS.md:36 dead-path pkg/fs.Unzip does not exist
+false photoprism/photoprism pkg/AGENTS.md:23 dead-path internal/thumb/avatar.SafeDownload does not exist
+confirmed sissbruecker/linkding docs/README.md:27 dead-path docs/src/content/config.ts does not exist
+confirmed sissbruecker/linkding docs/src/content/docs/options.md:200 default-mismatch OIDC_RP_SCOPES defaults to "openid email profile" in bookmarks/settings/base.py, documented as "oidc email profile"
+confirmed sissbruecker/linkding docs/src/content/docs/options.md:377 default-mismatch LD_SINGLEFILE_TIMEOUT_SEC defaults to "120" in bookmarks/settings/base.py, documented as "60.0"
+false urfave/cli docs/index.md:38 dead-path ./CODE_OF_CONDUCT.md does not exist
+confirmed vitejs/vite docs/blog/announcing-vite3.md:42 dead-section section #300-2022-07-13 not found in packages/vite/CHANGELOG.md
+confirmed vitejs/vite docs/blog/announcing-vite4-3.md:37 dead-section section #430-2023-04-20 not found in packages/vite/CHANGELOG.md
+confirmed vitejs/vite docs/blog/announcing-vite4.md:46 dead-section section #400-2022-12-09 not found in packages/vite/CHANGELOG.md
+confirmed vitejs/vite docs/blog/announcing-vite5-1.md:36 dead-section section #510-2024-02-08 not found in packages/vite/CHANGELOG.md
+confirmed vitejs/vite docs/blog/announcing-vite5.md:48 dead-section section #500-2023-11-16 not found in packages/vite/CHANGELOG.md
+confirmed vitejs/vite docs/blog/announcing-vite5.md:104 dead-section section #500-2023-11-16 not found in packages/vite/CHANGELOG.md
+confirmed vitejs/vite docs/blog/announcing-vite6.md:111 dead-section section #500-2024-11-26 not found in packages/vite/CHANGELOG.md
+confirmed vitest-dev/vitest docs/guide/snapshot.md:425 dead-path test/snapshots/test/fixtures/domain/basic.ts does not exist
+confirmed wekan/wekan AGENTS.md:219 dead-path docs/Security/Sandboxes/vscodium/README.md does not exist
+confirmed wekan/wekan AGENTS.md:448 dead-path docs/Security/Sandboxes/vscodium/README.md does not exist
+false wekan/wekan AGENTS.md:482 dead-glob public/omi*.pas matches no files
+false wekan/wekan AGENTS.md:482 dead-path public/server.pas does not exist
+false wekan/wekan AGENTS.md:488 dead-path releases/amiga/build.sh does not exist
+false wekan/wekan AGENTS.md:490 dead-path public/omigit.pas does not exist
+false wekan/wekan AGENTS.md:870 dead-path releases/changelog-open-next.mjs does not exist
+confirmed wekan/wekan AGENTS.md:1124 dead-path docs/Security/Sandboxes/vscodium/vscodium-sandbox.sh does not exist
+confirmed wekan/wekan AGENTS.md:1125 dead-path docs/Security/Sandboxes/vscodium/README.md does not exist
+confirmed wekan/wekan AGENTS.md:1132 dead-path docs/Security/Sandboxes/vscodium/vscodium-sandbox.sh does not exist
+confirmed wekan/wekan AGENTS.md:1147 dead-path docs/Security/Sandboxes/vscodium/README.md does not exist
+confirmed wekan/wekan CLAUDE.md:219 dead-path docs/Security/Sandboxes/vscodium/README.md does not exist
+confirmed wekan/wekan CLAUDE.md:448 dead-path docs/Security/Sandboxes/vscodium/README.md does not exist
+false wekan/wekan CLAUDE.md:482 dead-glob public/omi*.pas matches no files
+false wekan/wekan CLAUDE.md:482 dead-path public/server.pas does not exist
+false wekan/wekan CLAUDE.md:488 dead-path releases/amiga/build.sh does not exist
+false wekan/wekan CLAUDE.md:490 dead-path public/omigit.pas does not exist
+false wekan/wekan CLAUDE.md:870 dead-path releases/changelog-open-next.mjs does not exist
+confirmed wekan/wekan CLAUDE.md:1124 dead-path docs/Security/Sandboxes/vscodium/vscodium-sandbox.sh does not exist
+confirmed wekan/wekan CLAUDE.md:1125 dead-path docs/Security/Sandboxes/vscodium/README.md does not exist
+confirmed wekan/wekan CLAUDE.md:1132 dead-path docs/Security/Sandboxes/vscodium/vscodium-sandbox.sh does not exist
+confirmed wekan/wekan CLAUDE.md:1147 dead-path docs/Security/Sandboxes/vscodium/README.md does not exist
+confirmed wekan/wekan README.md:307 dead-section section #2-create-fork-of-httpsgithubcomwekanwekan-at-github-web-page not found in docs/DeveloperDocs/Build-and-Create-Pull-Request.md
+confirmed wekan/wekan README.md:307 dead-section section #7-test not found in docs/DeveloperDocs/Build-and-Create-Pull-Request.md
+confirmed wekan/wekan docs/API/REST-API.md:40 dead-section section #the-admin-takes-the-ownership-of-all-boards-of-the-user-archived-and-not-archived-where-the-user-is-admin-on not found in docs/API/User.md
+confirmed wekan/wekan docs/Databases/MongoDB/Driver-System.md:31 dead-path models/lib/mongodbDriverManager.js does not exist
+confirmed wekan/wekan docs/Databases/MongoDB/Driver-System.md:37 dead-path models/lib/mongodbConnectionManager.js does not exist
+confirmed wekan/wekan docs/Databases/MongoDB/Driver-System.md:43 dead-path models/lib/meteorMongoIntegration.js does not exist
+confirmed wekan/wekan docs/Databases/MongoDB/Driver-System.md:49 dead-path server/mongodb-driver-startup.js does not exist
+confirmed wekan/wekan docs/Databases/MongoDB/Driver-System.md:62 missing-dependency package.json does not declare mongodb3legacy, mongodb4legacy, mongodb5legacy, mongodb6legacy, mongodb7legacy, mongodb8legacy
+confirmed wekan/wekan docs/Databases/MongoDB/Driver-System.md:93 dead-path test-mongodb-drivers.js does not exist
+confirmed wekan/wekan docs/Databases/MongoDB/Version-Management.md:74 dead-path models/lib/mongodbDriverManager.js does not exist
+confirmed wekan/wekan docs/Databases/MongoDB/Version-Management.md:75 dead-path models/lib/mongodbConnectionManager.js does not exist
+confirmed wekan/wekan docs/Databases/MongoDB/Version-Management.md:76 dead-path models/lib/meteorMongoIntegration.js does not exist
+confirmed wekan/wekan docs/Design/Design-WeKan-Trello-Jira.md:44 dead-section section #v1240-2026-10-14-wekan--release not found in old-CHANGELOG/2026/10.md
+confirmed wekan/wekan docs/Design/Monkey-Proof-Software.md:60 dead-section section #v385-2020-03-23-wekan-release not found in CHANGELOG.md
+confirmed wekan/wekan docs/Design/Multiverse/WeKan-Multiverse-Roadmap.md:4 dead-section section #v793-2025-07-18-wekan--release not found in CHANGELOG.md
+confirmed wekan/wekan docs/Design/Wekan-vs-Trello-vs-Restyaboard.md:59 dead-section section #stats not found in docs/Features/Features.md
+confirmed wekan/wekan docs/DeveloperDocs/Meteor.md:24 dead-path public/site.webmanifest does not exist
+confirmed wekan/wekan docs/FAQ/IRC-FAQ.md:323 dead-section section #v295-2019-07-01-wekan-release not found in CHANGELOG.md
+confirmed wekan/wekan docs/Features/Admin-Panel/Settings/Appearance.md:47 dead-section section #v555-2021-08-31-wekan-release not found in CHANGELOG.md
+confirmed wekan/wekan docs/Features/Admin-Panel/Who-Sees-What.md:47 dead-section section #card-fields not found in docs/Features/Admin-Panel/Settings/Features.md
+confirmed wekan/wekan docs/Features/Assistants/README.md:49 dead-section section #card-fields not found in docs/Features/Admin-Panel/Settings/Features.md
+confirmed wekan/wekan docs/Features/Assistants/README.md:52 dead-section section #features not found in docs/Features/Admin-Panel/Settings/Features.md
+confirmed wekan/wekan docs/Features/Board-Sidebar/Board-Settings/Import-Export/Jira/README.md:1262 dead-path client/components/import/jiraMembersMapper.js does not exist
+confirmed wekan/wekan docs/Features/Board-Sidebar/Board-Settings/README.md:48 dead-section section #d-save-an-existing-board-as-a-board-template not found in docs/Features/All-Boards/Templates.md
+confirmed wekan/wekan docs/Features/Email/Troubleshooting-Mail.md:183 dead-section section #v502-2021-03-02-wekan-release not found in CHANGELOG.md
+confirmed wekan/wekan docs/Features/Email/Troubleshooting-Mail.md:258 dead-section section #v552-2021-08-26-wekan-release not found in CHANGELOG.md
+confirmed wekan/wekan docs/Features/Email/Troubleshooting-Mail.md:491 dead-section section #show-mails-with-a-docker-image-without-mail-configuration not found in docs/FAQ/FAQ.md
+confirmed wekan/wekan docs/Features/Since-Last-Visit/README.md:16 dead-section section #features not found in docs/Features/Admin-Panel/Settings/Features.md
+confirmed wekan/wekan docs/Features/Summary/README.md:17 dead-section section #features not found in docs/Features/Admin-Panel/Settings/Features.md
+confirmed wekan/wekan docs/Features/Swimlanes/README.md:33 dead-section section #arrange-and-manage not found in docs/Features/Swimlanes/README.md
+confirmed wekan/wekan docs/Platforms/FOSS/Container/Docker/CPU-platforms.md:30 dead-section section #armv6-wired-end-to-end-waiting-on-a-base-image not found in docs/Platforms/FOSS/Container/Docker/CPU-platforms.md
+confirmed wekan/wekan docs/Platforms/FOSS/Container/Docker/Nextcloud/README.md:43 dead-section section #a5-secretskeys-to-add-wekanwekan not found in docs/Platforms/FOSS/Container/Docker/Nextcloud/README.md
+confirmed wekan/wekan docs/Platforms/FOSS/Container/Docker/README.md:102 dead-path releases/docker-push-wekan.sh does not exist
+confirmed wekan/wekan docs/Platforms/FOSS/Container/Docker/README.md:281 dead-section section #v0111-rc2-2017-03-05-wekan-prerelease not found in CHANGELOG.md
+confirmed wekan/wekan docs/Platforms/FOSS/Container/Sandstorm/Startup-Profiling.md:81 dead-section section #9-build--ci not found in docs/Platforms/FOSS/Container/Sandstorm/Meteor3/Migration.md
+confirmed wekan/wekan docs/Platforms/FOSS/Container/Snap/CPU-platforms.md:103 dead-section section #armv6-wired-end-to-end-waiting-on-a-base-image not found in docs/Platforms/FOSS/Container/Docker/CPU-platforms.md
+confirmed wekan/wekan docs/Platforms/FOSS/Source/Install-source-without-sudo-on-Linux.md:6 dead-section section #install-mongodb-1 not found in docs/Platforms/FOSS/Source/Install-and-Update.md
+confirmed wekan/wekan docs/Platforms/FOSS/Source/Install-source-without-sudo-on-Linux.md:9 dead-section section #install-mongodb-1 not found in docs/Platforms/FOSS/Source/Install-and-Update.md
+confirmed wekan/wekan docs/Platforms/FOSS/Source/Install-source-without-sudo-on-Linux.md:57 dead-section section #install-manually-from-source not found in docs/Platforms/FOSS/Source/Install-and-Update.md
+confirmed wekan/wekan docs/Platforms/FOSS/Source/README.md:11 dead-section section #v084-2018-04-16-wekan-release not found in CHANGELOG.md
+confirmed wekan/wekan docs/Platforms/Propietary/OS/Windows/Install-Wekan-from-source-on-Windows.md:100 dead-section section #setup-required-dependencies not found in docs/Platforms/Propietary/OS/Windows/Install-Wekan-from-source-on-Windows.md
+confirmed wekan/wekan docs/Platforms/Webserver/Settings.md:43 dead-section section #v0111-rc2-2017-03-05-wekan-prerelease not found in CHANGELOG.md
+confirmed wekan/wekan docs/README.md:199 dead-section section #shared-templates-admin-view not found in docs/Features/All-Boards/Templates.md
+confirmed wekan/wekan docs/Security/Remediation/WeKan.md:193 dead-path server/lib/securityCategories.js does not exist
+false zulip/zulip AGENTS.md:361 dead-path docs/contributing/contributing.md does not exist
+false zulip/zulip docs/contributing/code-reviewing.md:442 dead-path ../code-of-conduct.md does not exist
+false zulip/zulip docs/contributing/how-we-communicate.md:13 dead-path ../code-of-conduct.md does not exist
+false zulip/zulip docs/index.md:12 dead-path contributing/contributing.md does not exist
+false zulip/zulip docs/outreach/apply.md:37 dead-path ../contributing/contributing.md does not exist
+false zulip/zulip docs/outreach/apply.md:85 dead-path ../contributing/contributing.md does not exist
+false zulip/zulip docs/outreach/experience.md:215 dead-path ../contributing/contributing.md does not exist
+false zulip/zulip docs/production/install.md:23 dead-path ../contributing/contributing.md does not exist
+false zulip/zulip docs/production/modify.md:233 dead-path ../contributing/contributing.md does not exist
+confirmed zulip/zulip docs/subsystems/logging.md:261 dead-path zerver/lib/report.py does not exist
+confirmed zulip/zulip docs/subsystems/notifications.md:100 dead-path web/src/notifications.js does not exist

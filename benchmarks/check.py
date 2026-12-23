@@ -1,6 +1,7 @@
 """Test Guidekeeper in disposable clones. Never run project code."""
 import argparse
 import ast
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import json
 import os
@@ -18,11 +19,25 @@ binary = opts.guidekeeper.resolve()
 env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
            GIT_TERMINAL_PROMPT="0")
 
-# One example per confirmed stale path in the pinned apps. See VALIDATION.md.
-known_breaks = {
-    "laurent22/joplin": {("CLAUDE.md", 31)},
-    "wekan/wekan": {("AGENTS.md", 1124), ("AGENTS.md", 1125)},
-}
+# Pinned diagnostics are compared individually. A new finding cannot
+# compensate for a real one that disappeared on the same line.
+reports = {}
+for row in Path(__file__).with_name("reports.txt").read_text().splitlines():
+    label, repo, diagnostic = row.split(maxsplit=2)
+    reports.setdefault(repo, {})[diagnostic] = label
+
+def verify_reports(project, findings):
+    expected = reports.get(project, {})
+    seen = set()
+    for i in findings:
+        diagnostic = f"{i['path']}:{i['line']} {i['code']} {i['message']}"
+        assert diagnostic in expected, ("unclassified finding", diagnostic)
+        assert i["severity"] == "error", ("changed severity", diagnostic)
+        assert diagnostic not in seen, ("duplicate finding", diagnostic)
+        seen.add(diagnostic)
+    missing = [d for d, label in expected.items() if label != "false" and d not in seen]
+    assert not missing, ("lost findings", missing)
+    return Counter(expected[d] for d in seen)
 
 def git(root, *args):
     return subprocess.check_output([
@@ -100,9 +115,7 @@ def exercise(root, project, sha, branch):
     git(root, "symbolic-ref", "refs/remotes/origin/HEAD", ref)
     original = scan(root)
     matched = verify_audit(project, original)
-    reported = {(i["path"], i["line"]) for i in original if i["code"] == "dead-path"}
-    missed = known_breaks.get(project, set()) - reported
-    assert not missed, ("missed existing broken paths", missed)
+    counts = verify_reports(project, original)
     name, symbol = source(root)
     qa = root / "guidekeeper-qa"
     qa.mkdir()
@@ -148,18 +161,18 @@ def exercise(root, project, sha, branch):
         hints.append(hint)
         assert [i for i in findings if i not in planted] == ([] if flags else original)
     assert hints[0] == hints[1], (symbol, hints)
-    return name, symbol, original, hints[0], matched
+    return name, symbol, original, hints[0], matched, counts
 
 def test(row):
     project, sha, branch = row.split()
     try:
         with tempfile.TemporaryDirectory() as tmp:
-            name, symbol, original, hint, matched = exercise(Path(tmp), project, sha, branch)
+            name, symbol, original, hint, matched, counts = exercise(Path(tmp), project, sha, branch)
         lines = [f"PASS {project} {name} {symbol} {hint}".rstrip()]
         for i in original:
             lines.append(f"  {i['path']}:{i['line']} {i['code']}  {i['message']}")
         print("\n".join(lines), flush=True)
-        return hint, len(original), matched
+        return hint, counts, matched
     except Exception as error:
         print("FAIL", project, repr(error), flush=True)
         return None
@@ -172,7 +185,9 @@ def run_suite(suite):
     passed = [result for result in results if result is not None]
     print(f"{len(passed)}/{len(pins)} projects passed")
     print(f"{sum(bool(h) for h, _, _ in passed)}/{len(passed)} renames suggested in both scans")
-    print(f"Existing findings: {sum(n for _, n, _ in passed)} across {len(passed)} projects")
+    counts = sum((c for _, c, _ in passed), Counter())
+    print(f"Existing findings: {counts['confirmed']} confirmed, "
+          f"{counts['false']} false alarms, {counts['unverified']} unverified")
     if suite == "apps":
         matches = sum(n for _, _, n in passed)
         print(f"{matches}/33 static audit cases matched")
