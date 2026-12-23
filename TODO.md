@@ -30,6 +30,18 @@
       grammar set, including the GitHub Action.
 - [x] Rerun the 48 pinned projects and [compare results](VALIDATION.md#language-coverage) with the baseline.
 
+### Real projects for every grammar
+
+- [ ] Pin a new open-source project for every grammar and several for
+      widely used languages.
+- [ ] Have fresh reviewers check guides and docs against each checkout
+      before running Guidekeeper. Record the evidence and scope.
+- [ ] Compare the untouched scans with the independent review. Separate
+      real misses, false alarms and files outside the default scan.
+- [ ] Rename real declarations and check valid references, new errors and
+      rename hints in full and PR scans.
+- [ ] Investigate failures, add regression tests and rerun the suites.
+
 ## App benchmarks
 
 - [x] Add 20 apps and [review existing findings](VALIDATION.md#findings-in-the-untouched-apps).
