@@ -58,6 +58,9 @@ func (r *repository) matches(pattern string) bool {
 		}
 	}
 	for name := range r.dirs {
+		if name == "." {
+			continue
+		}
 		if ok, _ := doublestar.Match(pattern, name); ok {
 			return true
 		}

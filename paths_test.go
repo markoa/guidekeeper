@@ -63,3 +63,12 @@ func TestInvalidConfig(t *testing.T) {
 		t.Fatal("expected config error")
 	}
 }
+
+func TestRootIsNotAGlobMatch(t *testing.T) {
+	dir := fixture(t, map[string]string{"AGENTS.md": "Use the `?` operator."})
+	expectIssues(t, dir)
+	got, err := inspect(dir, options{broad: true})
+	if err != nil || len(got) != 1 || got[0].Code != "dead-glob" {
+		t.Fatalf("%+v %v", got, err)
+	}
+}
