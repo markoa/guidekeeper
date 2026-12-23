@@ -10,9 +10,13 @@ import re
 import subprocess
 import tempfile
 
+suites = ["tools", "apps", "languages", "products"]
+benchmarks = Path(__file__).resolve().parent
+
 args = argparse.ArgumentParser()
 args.add_argument("guidekeeper", type=Path)
-args.add_argument("--suite", choices=["apps", "tools", "languages"], help="run one suite (default: all)")
+args.add_argument("--suite", choices=suites + ["holdout"],
+                  help="default runs all suites except the holdout")
 args.add_argument("--cache", type=Path, help="optional local clones named owner__project")
 opts = args.parse_args()
 binary = opts.guidekeeper.resolve()
@@ -22,7 +26,7 @@ env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
 # Pinned diagnostics are compared individually. A new finding cannot
 # compensate for a real one that disappeared on the same line.
 reports = {}
-for row in Path(__file__).with_name("reports.txt").read_text().splitlines():
+for row in (benchmarks / "reports.txt").read_text().splitlines():
     label, repo, diagnostic = row.split(maxsplit=2)
     assert label in {"confirmed", "unverified", "false", "fixed"}, row
     project_reports = reports.setdefault(repo, {})
@@ -94,7 +98,7 @@ def source(root):
 def verify_audit(project, findings):
     # Separate cases can share a line. Require a rule and evidence too.
     count = 0
-    for row in Path(__file__).with_name("static.txt").read_text().splitlines():
+    for row in (benchmarks / "static.txt").read_text().splitlines():
         repo, location, code, evidence = row.split(maxsplit=3)
         if project != repo:
             continue
@@ -119,8 +123,16 @@ def checkout(root, project, sha, branch):
     git(root, "update-ref", ref, sha)
     git(root, "symbolic-ref", "refs/remotes/origin/HEAD", ref)
 
-def exercise(root, original):
-    name, symbol = source(root)
+def pinned_source(root, symbol, line, name):
+    file = root / name
+    assert file.resolve().is_relative_to(root.resolve()) and not file.is_symlink()
+    pattern = rb"\b" + re.escape(symbol.encode()) + rb"\b"
+    data = file.read_bytes()
+    assert re.search(pattern, data.splitlines()[int(line) - 1]), (name, line, symbol)
+    return name, symbol
+
+def exercise(root, original, *declaration):
+    name, symbol = pinned_source(root, *declaration) if declaration else source(root)
     qa = root / "guidekeeper-qa"
     qa.mkdir()
     guide = qa / "AGENTS.md"
@@ -144,11 +156,11 @@ def exercise(root, original):
     git(root, "commit", "-qm", "Add guide")
     base = git(root, "rev-parse", "HEAD")
     before = scan(root)
-    assert before == original, (name, symbol, before, original)
+    assert before == original, (name, symbol, [i for i in before if i not in original])
     (qa / "old.md").rename(qa / "new.md")
     file = root / name
     replacement = symbol + "V2"
-    file.write_bytes(file.read_bytes().replace(symbol.encode(), replacement.encode()))
+    rename(file, symbol, replacement)
     manifest.write_text('{"scripts":{"kept":"exit 1"}}')
     git(root, "add", "-u")
     git(root, "add", "-f", "guidekeeper-qa/new.md")
@@ -171,16 +183,14 @@ def check_change(root, base, original, expected, name, symbol, replacement):
     assert hints[0] == hints[1], (replacement, hints)
     return hints[0]
 
-def exercise_language(root, original, symbol, line, name):
-    # A class rename must also rename its constructors, which are
-    # declarations in their own right in Java and Dart.
-    file = root / name
-    assert file.resolve().is_relative_to(root.resolve()) and not file.is_symlink()
-    data = file.read_bytes()
-    replacement = symbol + "2"
+def rename(file, symbol, replacement):
+    # Include constructors and other uses but leave longer names alone.
     pattern = rb"\b" + re.escape(symbol.encode()) + rb"\b"
-    assert re.search(pattern, data.splitlines()[int(line) - 1]), (name, line, symbol)
+    file.write_bytes(re.sub(pattern, replacement.encode(), file.read_bytes()))
 
+def exercise_language(root, original, symbol, line, name):
+    pinned_source(root, symbol, line, name)
+    replacement = symbol + "2"
     qa = root / "guidekeeper-qa"
     qa.mkdir()
     (qa / "AGENTS.md").write_text(f"`../{name}` defines `{symbol}`.\nRead `../{name}`.\n")
@@ -189,14 +199,14 @@ def exercise_language(root, original, symbol, line, name):
     base = git(root, "rev-parse", "HEAD")
     before = scan(root)
     assert before == original, ("valid guide", [i for i in before if i not in original])
-    file.write_bytes(re.sub(pattern, replacement.encode(), data))
+    rename(root / name, symbol, replacement)
     hint = check_change(root, base, original, [(1, "dead-symbol")], name, symbol, replacement)
     return name, symbol, hint
 
-def test(row):
+def test(suite, row):
     fields = row.split(maxsplit=6)
     if len(fields) == 7:
-        fields = fields[1:]  # drop the grammar name
+        fields = fields[1:]  # drop the grammar or app category
     project, sha, branch, *declaration = fields
     try:
         with tempfile.TemporaryDirectory() as tmp:
@@ -204,35 +214,51 @@ def test(row):
             checkout(root, project, sha, branch)
             original = scan(root)
             matched = verify_audit(project, original)
-            counts = verify_reports(project, original)
-            run = exercise_language if declaration else exercise
+            if suite == "holdout":
+                counts = Counter(reports=len(original))
+            else:
+                counts = verify_reports(project, original)
+            run = exercise_language if suite == "languages" else exercise
             name, symbol, hint = run(root, original, *declaration)
+        if suite == "holdout":
+            return hint, counts, matched
         lines = [f"PASS {project} {name} {symbol} {hint}".rstrip()]
         for i in original:
             lines.append(f"  {i['path']}:{i['line']} {i['code']}  {i['message']}")
         print("\n".join(lines), flush=True)
         return hint, counts, matched
     except Exception as error:
-        print("FAIL", project, repr(error), flush=True)
+        if suite == "holdout":
+            print("FAIL holdout", type(error).__name__, flush=True)
+        else:
+            print("FAIL", project, repr(error), flush=True)
         return None
 
-def run_suite(suite):
-    pins = Path(__file__).with_name(suite + ".txt").read_text().splitlines()
+def read_pins(suite):
+    path = benchmarks / ("holdout/projects.txt" if suite == "holdout" else suite + ".txt")
+    pins = path.read_text().splitlines()
+    if suite in ("languages", "products", "holdout"):
+        assert all(len(row.split(maxsplit=6)) == 7 for row in pins), "missing declaration"
+        assert len({row.split()[1].lower() for row in pins}) == len(pins), "duplicate project"
     if suite == "languages":
-        tags = Path(__file__).resolve().parents[1] / "grammar.tags"
+        tags = benchmarks.parent / "grammar.tags"
         selected = {tag.removeprefix("grammar_subset_") for tag in tags.read_text().split()
                     if tag.startswith("grammar_subset_")}
-        assert all(len(row.split(maxsplit=6)) == 7 for row in pins), "missing declaration"
         actual = {row.split()[0] for row in pins}
         assert actual == selected, ("grammar mismatch", actual ^ selected)
-        assert len({row.split()[1] for row in pins}) == len(pins), "duplicate project"
+    return pins
+
+def run_suite(suite, pins):
     print(f"Checking {len(pins)} {suite}", flush=True)
     with ThreadPoolExecutor(max_workers=3) as pool:
-        results = list(pool.map(test, pins))
+        results = list(pool.map(lambda row: test(suite, row), pins))
     passed = [result for result in results if result is not None]
     print(f"{len(passed)}/{len(pins)} projects passed")
     print(f"{sum(bool(h) for h, _, _ in passed)}/{len(passed)} renames suggested in both scans")
     counts = sum((c for _, c, _ in passed), Counter())
+    if suite == "holdout":
+        print(f"{counts['reports']} reports on untouched holdout checkouts")
+        return len(passed) == len(pins)
     print(f"Existing findings: {counts['confirmed']} confirmed, "
           f"{counts['false']} false alarms, {counts['unverified']} unverified")
     if suite == "apps":
@@ -243,6 +269,14 @@ def run_suite(suite):
     return len(passed) == len(pins)
 
 if __name__ == "__main__":
-    suites = [opts.suite] if opts.suite else ["tools", "apps", "languages"]
-    results = [run_suite(suite) for suite in suites]
+    pins = {suite: read_pins(suite) for suite in suites + ["holdout"]}
+    # A holdout project must never enter routine evaluation under another pin.
+    reserved = {row.split()[1].lower() for row in pins["holdout"]}
+    for suite in suites:
+        column = 0 if suite in ("tools", "apps") else 1
+        overlap = reserved.intersection(row.split()[column].lower() for row in pins[suite])
+        if overlap:
+            raise SystemExit(f"Holdout project in {suite}: {sorted(overlap)}")
+    selected = [opts.suite] if opts.suite else suites
+    results = [run_suite(suite, pins[suite]) for suite in selected]
     raise SystemExit(not all(results))
