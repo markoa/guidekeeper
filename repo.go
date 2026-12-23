@@ -29,6 +29,7 @@ type config struct {
 
 type repository struct {
 	files, dirs map[string]bool
+	untracked   map[string]bool
 	links       map[string]bool // Valid destinations for references, never scanned as documents.
 	read        func(string) ([]byte, error)
 	ignores     []ignoreRule
@@ -173,7 +174,11 @@ func (r *repository) indexGit(root *os.Root) error {
 			}
 		}
 	}
+	r.untracked = map[string]bool{}
 	for name := range bytes.SplitSeq(others, []byte{0}) {
+		if len(name) > 0 {
+			r.untracked[string(name)] = true
+		}
 		if err := index(string(name), false); err != nil {
 			return err
 		}

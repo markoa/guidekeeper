@@ -146,6 +146,10 @@ func (c *checker) sortIssues() {
 func (c *checker) checkLine(line, previous string, b block) error {
 	guide := agentGuide(c.doc)
 	if b.kind == shellBlock {
+		fields := strings.Fields(line)
+		if len(fields) == 2 && fields[0] == "bin/qunit" && c.repo.files[fields[0]] && localFile(fields[1]) && sourcePath.MatchString(fields[1]) {
+			return c.checkPath(fields[1], "inline")
+		}
 		if guide {
 			if err := c.playwright(line, nil, true); err != nil {
 				return err
@@ -171,7 +175,7 @@ func (c *checker) checkLine(line, previous string, b block) error {
 		return err
 	}
 	for _, t := range tokens {
-		if generated.MatchString(t.after) || forbidden.MatchString(t.before) {
+		if c.negativeGlob(t) || generated.MatchString(t.after) || forbidden.MatchString(t.before) {
 			continue
 		}
 		if guide || c.delta != nil {
@@ -202,7 +206,7 @@ func (c *checker) checkLine(line, previous string, b block) error {
 		return err
 	}
 	for _, m := range link.FindAllStringSubmatch(prose, -1) {
-		if b.noncurrent {
+		if b.noncurrent || (strings.HasPrefix(m[1], "mdc:") && strings.HasPrefix(strings.ToLower(strings.TrimSpace(prose)), "example:")) {
 			continue
 		}
 		// A root README that links a dotfile by name is referring to the

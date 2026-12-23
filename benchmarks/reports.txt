@@ -184,7 +184,7 @@ fixed maybe-finance/maybe .cursor/rules/general-rules.mdc:13 dead-path mdc:.curs
 fixed maybe-finance/maybe .cursor/rules/project-conventions.mdc:51 dead-path mdc:app/controllers/chats_controller.rb does not exist
 fixed maybe-finance/maybe .cursor/rules/project-conventions.mdc:56 dead-path mdc:app/helpers/application_helper.rb does not exist
 fixed maybe-finance/maybe .cursor/rules/project-design.mdc:9 dead-path mdc:db/schema.rb does not exist
-confirmed maybe-finance/maybe .cursor/rules/project-design.mdc:16 dead-path mdc:docker-compose.example.yml does not exist
+confirmed maybe-finance/maybe .cursor/rules/project-design.mdc:16 dead-path docker-compose.example.yml does not exist
 fixed maybe-finance/maybe .cursor/rules/project-design.mdc:20 dead-path mdc:app/models/family.rb does not exist
 fixed maybe-finance/maybe .cursor/rules/project-design.mdc:21 dead-path mdc:app/models/session.rb does not exist
 fixed maybe-finance/maybe .cursor/rules/project-design.mdc:21 dead-path mdc:app/models/user.rb does not exist
@@ -200,14 +200,14 @@ fixed maybe-finance/maybe .cursor/rules/project-design.mdc:41 dead-path mdc:app/
 fixed maybe-finance/maybe .cursor/rules/project-design.mdc:43 dead-path mdc:app/models/credit_card.rb does not exist
 fixed maybe-finance/maybe .cursor/rules/project-design.mdc:44 dead-path mdc:app/models/loan.rb does not exist
 fixed maybe-finance/maybe .cursor/rules/project-design.mdc:45 dead-path mdc:app/models/other_liability.rb does not exist
-confirmed maybe-finance/maybe .cursor/rules/project-design.mdc:49 dead-path mdc:app/models/account/balance.rb does not exist
-confirmed maybe-finance/maybe .cursor/rules/project-design.mdc:54 dead-path mdc:app/models/account/balance_calculator.rb does not exist
+confirmed maybe-finance/maybe .cursor/rules/project-design.mdc:49 dead-path app/models/account/balance.rb does not exist
+confirmed maybe-finance/maybe .cursor/rules/project-design.mdc:54 dead-path app/models/account/balance_calculator.rb does not exist
 fixed maybe-finance/maybe .cursor/rules/project-design.mdc:58 dead-path mdc:app/models/holding.rb does not exist
 fixed maybe-finance/maybe .cursor/rules/project-design.mdc:58 dead-path mdc:app/models/investment.rb does not exist
 fixed maybe-finance/maybe .cursor/rules/project-design.mdc:58 dead-path mdc:app/models/security.rb does not exist
-confirmed maybe-finance/maybe .cursor/rules/project-design.mdc:60 dead-path mdc:app/models/account/balance/base_calculator.rb does not exist
-confirmed maybe-finance/maybe .cursor/rules/project-design.mdc:60 dead-path mdc:app/models/holding/base_calculator.rb does not exist
-confirmed maybe-finance/maybe .cursor/rules/project-design.mdc:64 dead-path mdc:app/models/account/balance.rb does not exist
+confirmed maybe-finance/maybe .cursor/rules/project-design.mdc:60 dead-path app/models/account/balance/base_calculator.rb does not exist
+confirmed maybe-finance/maybe .cursor/rules/project-design.mdc:60 dead-path app/models/holding/base_calculator.rb does not exist
+confirmed maybe-finance/maybe .cursor/rules/project-design.mdc:64 dead-path app/models/account/balance.rb does not exist
 fixed maybe-finance/maybe .cursor/rules/project-design.mdc:64 dead-path mdc:app/models/entry.rb does not exist
 fixed maybe-finance/maybe .cursor/rules/project-design.mdc:64 dead-path mdc:app/models/holding.rb does not exist
 fixed maybe-finance/maybe .cursor/rules/project-design.mdc:66 dead-path mdc:app/models/entry.rb does not exist
@@ -226,9 +226,9 @@ fixed maybe-finance/maybe .cursor/rules/project-design.mdc:98 dead-path mdc:app/
 fixed maybe-finance/maybe .cursor/rules/project-design.mdc:102 dead-path mdc:app/models/concerns/syncable.rb does not exist
 fixed maybe-finance/maybe .cursor/rules/project-design.mdc:106 dead-path mdc:app/controllers/concerns/auto_sync.rb does not exist
 fixed maybe-finance/maybe .cursor/rules/project-design.mdc:108 dead-path mdc:app/models/sync.rb does not exist
-confirmed maybe-finance/maybe .cursor/rules/project-design.mdc:117 dead-path mdc:app/models/account/balance.rb does not exist
-confirmed maybe-finance/maybe .cursor/rules/project-design.mdc:117 dead-path mdc:app/models/account/balance/base_calculator.rb does not exist
-confirmed maybe-finance/maybe .cursor/rules/project-design.mdc:118 dead-path mdc:app/models/account/holding/base_calculator.rb does not exist
+confirmed maybe-finance/maybe .cursor/rules/project-design.mdc:117 dead-path app/models/account/balance.rb does not exist
+confirmed maybe-finance/maybe .cursor/rules/project-design.mdc:117 dead-path app/models/account/balance/base_calculator.rb does not exist
+confirmed maybe-finance/maybe .cursor/rules/project-design.mdc:118 dead-path app/models/account/holding/base_calculator.rb does not exist
 fixed maybe-finance/maybe .cursor/rules/project-design.mdc:118 dead-path mdc:app/models/holding.rb does not exist
 fixed maybe-finance/maybe .cursor/rules/project-design.mdc:121 dead-path mdc:app/models/entry.rb does not exist
 fixed maybe-finance/maybe .cursor/rules/project-design.mdc:127 dead-path mdc:app/models/plaid_item.rb does not exist
@@ -325,3 +325,8 @@ fixed wger-project/wger AGENTS.md:69 dead-path ../react does not exist
 fixed wger-project/wger AGENTS.md:78 dead-path ../docker/services/config-powersync/sync_rules.yaml does not exist
 fixed wger-project/wger AGENTS.md:97 dead-path ../docs does not exist
 fixed wger-project/wger AGENTS.md:152 dead-path ../docs does not exist
+confirmed discourse/discourse docs/developer-guides/docs/03-code-internals/05-run-test-suites.md:29 dead-path frontend/discourse/tests/integration/components/bookmark-test.gjs does not exist
+confirmed discourse/discourse docs/developer-guides/docs/03-code-internals/12-dmodal-api.md:144 dead-path frontend/discourse/app/ui-kit/d-modal.gjs does not exist
+confirmed discourse/discourse docs/developer-guides/docs/03-code-internals/23-app-events-triggers.md:1234 dead-path frontend/discourse/app/components/reviewable-refresh/note-form.gjs does not exist
+confirmed jellyfin/jellyfin README.md:147 dead-path .devcontainer/Dev - Server Ffmpeg/install.ffmpeg.sh does not exist
+confirmed KRTirtho/spotube AGENTS.md:128 unexpected-glob *Test*.kt matches files in the checkout

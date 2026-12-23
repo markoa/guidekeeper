@@ -21,7 +21,7 @@ var (
 	packageName    = regexp.MustCompile(`(?i)\b(?:imports?|importing|package|module|dependency)\s*$`)
 	pathChars      = regexp.MustCompile(`^[\w.*/?\[\]@+:-]+$`)
 	location       = regexp.MustCompile(`^(.+\.\w+):(\d{1,9})(?:-(\d{1,9})|:(\d{1,9}))?$`)
-	extensions     = strings.Fields("md mdc txt ts tsx js jsx mjs cjs py go rs yml yaml json toml sh bash sql html css png svg pdf webmanifest ex exs rb java c cpp h kt swift tf env lock mod sum rst mdx")
+	extensions     = strings.Fields("md mdc txt ts tsx js jsx gjs gts mjs cjs py go rs yml yaml json toml sh bash sql html css png svg pdf webmanifest ex exs rb java c cpp h kt swift tf env lock mod sum rst mdx")
 )
 
 func localFile(p string) bool {
@@ -41,7 +41,7 @@ func (c *checker) explicit(t token) bool {
 }
 
 func candidates(doc, p, source string) []string {
-	if source == "github" {
+	if source == "github" || source == "workspace" {
 		return []string{path.Clean(p)}
 	}
 	relative := path.Join(path.Dir(doc), p)
@@ -97,6 +97,13 @@ func (r *repository) docPage(name string) bool {
 }
 
 func (c *checker) checkPath(p, source string) error {
+	if source == "link" && strings.HasPrefix(p, "mdc:") && strings.Contains("/"+c.doc, "/.cursor/rules/") {
+		p, _, _ = strings.Cut(strings.TrimPrefix(p, "mdc:"), "#")
+		if !localFile(p) || strings.HasPrefix(path.Clean(p), "../") {
+			return nil
+		}
+		source = "workspace"
+	}
 	if source == "link" {
 		var fragment string
 		p, fragment, _ = strings.Cut(p, "#")
@@ -113,7 +120,7 @@ func (c *checker) checkPath(p, source string) error {
 	if loc != nil {
 		p = loc[1]
 	}
-	if p == "" || p == "." || p == ".." || strings.HasPrefix(p, "/") || strings.Contains(p, "://") || placeholder.MatchString(p) || (source != "pytest" && !pathChars.MatchString(p)) {
+	if p == "" || p == "." || p == ".." || strings.HasPrefix(p, "/") || strings.Contains(p, "://") || placeholder.MatchString(p) || (source != "pytest" && !pathChars.MatchString(p) && !(source == "inline" && quotedFile(p))) {
 		return nil
 	}
 	if source == "link" && (!localFile(p) || siteVariable.MatchString(p)) {
@@ -127,6 +134,9 @@ func (c *checker) checkPath(p, source string) error {
 		}
 	}
 	options := candidates(c.doc, p, source)
+	if source == "inline" && len(options) == 0 {
+		return nil
+	} // Outside the checkout.
 	// Nested packages may use package-relative paths in agent guides.
 	// Explicit ./ and ../ references are still document-relative.
 	if source == "inline" && agentGuide(c.doc) && !strings.HasPrefix(p, ".") {

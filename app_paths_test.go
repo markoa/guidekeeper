@@ -31,9 +31,9 @@ func TestHistoricalAndExternalPaths(t *testing.T) {
 func TestFileClaimsInAppDocs(t *testing.T) {
 	dir := fixture(t, map[string]string{
 		"README.md": "See `.devcontainer/Server Files/run.sh`.\n" +
-			"Run `src/build.sh --release`.\n" +
+			"Run `src/build.sh --release`, `./tool file.txt` and `bin/lint path/to/doc.md`.\n" +
 			"\n```sh\nbin/qunit src/old-test.gjs\nbin/qunit src/new-test.gjs\n```\n",
-		".devcontainer/default.json": "", "src/new-test.gjs": "", "bin/qunit": "",
+		".devcontainer/default.json": "", "bin/lint": "", "src/new-test.gjs": "", "bin/qunit": "",
 		"AGENTS.md":          "No committed `*Test*.kt` files.\nNo committed `*Test*.js` files.\n",
 		"app/src/OneTest.kt": "",
 	})
