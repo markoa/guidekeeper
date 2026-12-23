@@ -48,12 +48,18 @@ func (c *checker) workflowPin(b block) error {
 
 // Check an input only when one workflow declares it. A job may be
 // named by its display name or by its identifier.
-func (c *checker) workflowClaims(line string) error {
+func (c *checker) workflowClaims(line string, b block) error {
 	if !c.repo.dirs[".github/workflows"] || !strings.Contains(line, "`") {
 		return nil
 	}
 	choice := choiceInput.FindStringSubmatch(line)
 	job := jobReference.FindStringSubmatch(line)
+	if job != nil {
+		context := strings.ToLower(b.section + " " + b.text)
+		if !strings.Contains(context, "workflow") && !strings.Contains(context, "github actions") && !strings.Contains(context, "choice input") {
+			job = nil
+		}
+	}
 	if choice == nil && job == nil {
 		return nil
 	}

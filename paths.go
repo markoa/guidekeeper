@@ -120,7 +120,7 @@ func (c *checker) checkPath(p, source string) error {
 	if loc != nil {
 		p = loc[1]
 	}
-	if p == "" || p == "." || p == ".." || strings.HasPrefix(p, "/") || strings.Contains(p, "://") || placeholder.MatchString(p) || (source != "pytest" && !pathChars.MatchString(p) && !(source == "inline" && quotedFile(p))) {
+	if p == "" || p == "." || p == ".." || strings.HasPrefix(p, "/") || strings.Contains(p, "://") || placeholder.MatchString(p) || (source != "pytest" && !pathChars.MatchString(p) && !(source == "inline" && c.quotedFile(p))) {
 		return nil
 	}
 	if source == "link" && (!localFile(p) || siteVariable.MatchString(p)) {

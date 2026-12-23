@@ -78,7 +78,7 @@ func (c *checker) sourceReference(t token, tokens []token, previous string) stri
 	if scriptName.MatchString(p) && scriptLabel.MatchString(t.before) && !c.hasScript(p) {
 		return p
 	}
-	if quotedFile(p) && localFile(p) && c.explicit(t) {
+	if c.quotedFile(p) && localFile(p) && c.explicit(t) {
 		return p
 	}
 	if !c.explicit(t) || strings.Contains(p, "..") {
@@ -149,7 +149,7 @@ var spacedPath = regexp.MustCompile(`^[\w.-]+/(?:[\w.-]+(?: [\w.-]+)*/)*[\w.-]+(
 var noCommittedFiles = regexp.MustCompile(`(?i)\bno (?:committed|tracked)\s+$`)
 
 func (c *checker) negativeGlob(t token) bool {
-	if !strings.Contains(t.value, "*") || !noCommittedFiles.MatchString(t.before) || !strings.HasPrefix(strings.TrimSpace(t.after), "files") {
+	if c.repo.gitDir == "" || !strings.Contains(t.value, "*") || !noCommittedFiles.MatchString(t.before) || !strings.HasPrefix(strings.TrimSpace(t.after), "files") {
 		return false
 	}
 	pattern := t.value
@@ -187,8 +187,9 @@ func (c *checker) relativeToDirectory(t token, tokens []token) bool {
 
 // A command like bin/lint path/to/file.js is not a quoted path.
 // Require a space inside a directory name, below a known root.
-func quotedFile(p string) bool {
-	if !strings.Contains(p, " ") || strings.HasPrefix(p, "./") || strings.HasPrefix(p, "bin/") {
+func (c *checker) quotedFile(p string) bool {
+	cmd, _, space := strings.Cut(p, " ")
+	if !space || strings.HasPrefix(p, "./") || c.repo.files[cmd] || c.repo.links[cmd] {
 		return false
 	}
 	return strings.Contains(path.Dir(p), " ") && spacedPath.MatchString(p)

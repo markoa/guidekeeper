@@ -186,7 +186,7 @@ func (c *checker) checkLine(line, previous string, b block) error {
 		}
 	}
 	if guide && !b.noncurrent {
-		if err := c.workflowClaims(line); err != nil {
+		if err := c.workflowClaims(line, b); err != nil {
 			return err
 		}
 		if err := c.gradleVersion(line); err != nil {
