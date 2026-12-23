@@ -17,7 +17,10 @@ breaks even when the guide stays untouched.
 
 ## Local scans
 
-The scanner reads regular files up to 2,000,000 bytes. It skips symlinks.
+The scanner reads regular files up to 2,000,000 bytes. A symlink that
+resolves inside the checkout can satisfy a path reference. Guidekeeper
+doesn't scan documents through symlinks or descend into Git submodules.
+
 Git supplies the tracked and non-ignored untracked file list. Without Git,
 Guidekeeper walks the directory, skips `.git` and applies local `.gitignore`
 patterns, including nested rules and negation. Global Git excludes and

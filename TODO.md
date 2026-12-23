@@ -42,17 +42,17 @@
 
 ### Reduce false alarms on the pinned projects
 
-- [ ] Protect all 82 confirmed reports before changing the checker.
+- [x] Protect all 82 confirmed reports before changing the checker.
       Track the 38 false alarms and two unverified links separately.
-- [ ] Recognize ten references to valid symlinks and one submodule
+- [x] Recognize ten references to valid symlinks and one submodule
       without reading outside the checkout.
-- [ ] Recognize Python and declared tools in five `uv run` commands.
-- [ ] Check three Go identifiers and one `...` package pattern.
-- [ ] Resolve three npm commands in the directory the guide specifies.
-- [ ] Recognize three build outputs and one directory placeholder.
-- [ ] Distinguish two historical mentions of a deleted script and one
+- [x] Recognize Python and declared tools in five `uv run` commands.
+- [x] Check three Go identifiers and one `...` package pattern.
+- [x] Resolve three npm commands in the directory the guide specifies.
+- [x] Recognize three build outputs and one directory placeholder.
+- [x] Distinguish two historical mentions of a deleted script and one
       file explicitly attributed to another project.
-- [ ] Rerun all 48 projects and compare individual findings in addition
+- [x] Rerun all 48 projects and [compare individual findings](VALIDATION.md#false-alarms-after-the-audit) in addition
       to the planted breaks and unchanged references.
 
 ### Further checks

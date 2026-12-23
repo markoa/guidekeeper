@@ -1,5 +1,33 @@
 # Validating Guidekeeper
 
+## False alarms after the audit
+
+We compared `bfb0e6a` and `b52235f` on the same 48 untouched checkouts.
+**30 of 38 false alarms disappeared. All 82 confirmed reports remained.**
+No new reports appeared.
+
+| Individual reports | Before | After |
+| --- | ---: | ---: |
+| Confirmed | 82 | 82 |
+| False alarms | 38 | 8 |
+| Unverified | 2 | 2 |
+| Precision, excluding unverified reports | 68.3% | 91.1% |
+
+The [original breakdown](#findings-in-the-untouched-apps) counts repeated
+mentions. Ten reports came from three valid symlinks. One came from a
+submodule. The remaining fixes covered five Python commands, four Go
+references, three npm scripts, three build outputs, two historical script
+mentions, one placeholder and one path attributed to a dependency.
+
+All eight remaining false alarms come from [WeKan](https://github.com/wekan/wekan/blob/3b7b3e9f95e7f21953d81e07738ebe8e9bff74ab/AGENTS.md#L481).
+Two guides repeat the same four paths. The surrounding paragraphs explain
+that these paths belong to Omi. We kept checking paths like these because
+local files can have the same names.
+
+The [audit](benchmarks/audit.md) counts distinct problems. One problem can
+produce several reports. We used these projects while developing the fixes,
+so the precision estimate applies only to this sample.
+
 ## Static checks after the audit
 
 Guidekeeper now catches **36 of 111** independently reviewed problems
@@ -48,9 +76,8 @@ changelog headings and a Vitest link to a moved fixture.
 - We checked the other seven reports against Playwright configuration,
   manifests and Python settings.
 
-The [original review](#findings-in-the-untouched-apps) still accounts for
-38 false alarms and two unverified links across the suites. Of the 75
-remaining misses in default files, 19 may be worth more static checks.
+Of the 75 remaining misses in default files, 19 may be worth more
+static checks.
 The other 56 need context about intent or behavior.
 
 ## Independent audit
@@ -202,11 +229,11 @@ python3 benchmarks/check.py ./guidekeeper
 To run just one suite, add `--suite apps` or `--suite tools` to the last command.
 
 The benchmark pins the GitHub project, commit and default branch.
-It checks three original broken paths. For the [33 audit cases](benchmarks/static.txt),
-it matches the file, line, rule and a fragment of the diagnostic. A different warning
-on the same line cannot stand in for a missing project or spec.
-Review any extra findings against the pinned files before counting them
-as false alarms.
+It checks [individual reports](benchmarks/reports.txt) by file, line, rule
+and message. A missing confirmed or unverified report, a returning fixed
+false alarm or an unclassified finding fails the run. Known false alarms
+may disappear. The [33 audit cases](benchmarks/static.txt) are scored
+separately so that repeated reports count once.
 
 To repeat the expanded scan, use a disposable checkout at the [pinned
 commit](benchmarks/apps.txt). Set `include` in `guidekeeper.toml` to the
