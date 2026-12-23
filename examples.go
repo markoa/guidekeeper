@@ -17,7 +17,7 @@ func (c *checker) example(b, intro block) error {
 		return c.fileTree(b)
 	}
 	// The previous paragraph must directly introduce this sample.
-	if intro.first == 0 || b.first-intro.first-strings.Count(intro.text, "\n") > 3 || hypothetical.MatchString(intro.text) {
+	if intro.kind != proseBlock || intro.first == 0 || b.first-intro.first-strings.Count(intro.text, "\n") > 3 || hypothetical.MatchString(intro.text) {
 		return nil
 	}
 	if b.kind == jsonBlock && packagesIncluded.MatchString(intro.text) {

@@ -36,6 +36,7 @@ type checker struct {
 	line        int
 	rules       []ruleGlob
 	github      *string
+	defaults    map[string]fallback
 	projects    map[string]map[string]bool
 	sections    map[string]map[string]bool
 	declared    map[string]map[string]bool
@@ -95,11 +96,14 @@ func (c *checker) check() error {
 			}
 		}
 		for i, b := range blocks {
+			var intro block
+			if i > 0 {
+				intro = blocks[i-1]
+			}
+			if err := c.checkDefault(b, intro); err != nil {
+				return err
+			}
 			if b.kind == treeBlock || b.kind == jsonBlock || b.kind == shellBlock {
-				var intro block
-				if i > 0 && blocks[i-1].kind == proseBlock {
-					intro = blocks[i-1]
-				}
 				if err := c.example(b, intro); err != nil {
 					return err
 				}
