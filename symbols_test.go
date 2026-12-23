@@ -30,3 +30,16 @@ func TestScopedSymbols(t *testing.T) {
 	})
 	expectIssues(t, dir, "AGENTS.md:1 dead-symbol")
 }
+
+func TestBroad(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"src/session.ts": "export class SessionExpiredError {}",
+		"AGENTS.md":      "Catch `TokenExpiredError`.\nUse `SessionExpiredError`.\nSee [route](start).",
+		"README.md":      "Read `other.md`.",
+	})
+	expectIssues(t, dir)
+	got, err := inspect(dir, options{broad: true})
+	if err != nil || len(got) != 3 || got[0].Hint != "did you mean SessionExpiredError (src/session.ts)?" {
+		t.Fatalf("%+v %v", got, err)
+	}
+}

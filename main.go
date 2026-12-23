@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime/debug"
 	"strings"
 	"unicode"
 )
@@ -17,6 +18,9 @@ func main() {
 func run(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("guidekeeper", flag.ContinueOnError)
 	flags.SetOutput(stderr)
+	var opts options
+	flags.BoolVar(&opts.broad, "broad", false, "also check ambiguous paths, commands and unqualified symbols")
+	version := flags.Bool("version", false, "print the build version")
 	root := flags.String("root", ".", "directory to check")
 	format := flags.String("format", "text", "output format (text or json)")
 	if err := flags.Parse(args); err == flag.ErrHelp {
@@ -29,7 +33,15 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 
-	issues, err := scan(*root)
+	if *version {
+		v := "(devel)"
+		if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
+			v = info.Main.Version
+		}
+		fmt.Fprintln(stdout, "guidekeeper", v)
+		return 0
+	}
+	issues, err := inspect(*root, opts)
 	if err != nil {
 		fmt.Fprintln(stderr, "guidekeeper:", display(err.Error()))
 		return 2

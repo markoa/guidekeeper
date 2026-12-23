@@ -9,3 +9,5 @@ require (
 	github.com/yuin/goldmark v1.7.13
 	mvdan.cc/sh/v3 v3.11.0
 )
+
+require github.com/pmezard/go-difflib v1.0.0

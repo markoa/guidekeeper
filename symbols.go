@@ -97,6 +97,7 @@ func (c *checker) declarations(line string, tokens []token) error {
 			continue
 		}
 		name := match[1]
+		c.scoped[name] = true
 		if slices.Contains(c.cfg.IgnoreSymbols, name) {
 			continue
 		}

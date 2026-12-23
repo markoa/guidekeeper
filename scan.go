@@ -15,7 +15,11 @@ type issue struct {
 	Severity string `json:"severity"`
 }
 
+type options struct{ broad bool }
 type checker struct {
+	options
+	global      map[string]string
+	scoped      map[string]bool
 	missing     map[issue][]string
 	conventions []convention
 	repo        *repository
@@ -33,9 +37,13 @@ func (c *checker) report(code, message string) {
 }
 
 func scan(dir string) ([]issue, error) {
+	return inspect(dir, options{})
+}
+
+func inspect(dir string, opts options) ([]issue, error) {
 	var issues []issue
 	err := workingTree(dir, func(r *repository) error {
-		c := checker{repo: r, issues: []issue{}}
+		c := checker{repo: r, options: opts, issues: []issue{}}
 		if err := c.check(); err != nil {
 			return err
 		}
@@ -52,6 +60,11 @@ func (c *checker) check() error {
 		return err
 	}
 	c.cfg = cfg
+	if c.broad {
+		if err := c.indexSymbols(); err != nil {
+			return err
+		}
+	}
 	c.missing = make(map[issue][]string)
 	c.declared = make(map[string]map[string]bool)
 	c.scripts = make(map[string]map[string]bool)
@@ -86,17 +99,18 @@ func (c *checker) check() error {
 
 func (c *checker) checkLine(line string, shell bool) error {
 	if shell {
-		if agentGuide(c.doc) {
+		if agentGuide(c.doc) || c.broad {
 			return c.command(line)
 		}
 		return nil
 	}
 	c.checkConvention(line)
 	tokens := inlineCode(line)
+	c.scoped = map[string]bool{}
 	if err := c.declarations(line, tokens); err != nil {
 		return err
 	}
-	if agentGuide(c.doc) {
+	if agentGuide(c.doc) || c.broad {
 		for _, t := range tokens {
 			if generated.MatchString(t.after) || forbidden.MatchString(t.before) {
 				continue
@@ -104,8 +118,11 @@ func (c *checker) checkLine(line string, shell bool) error {
 			if err := c.command(t.value); err != nil {
 				return err
 			}
-			if c.repo.explicit(t) {
-				if err := c.checkPath(t.value, "inline"); err != nil {
+			if c.broad {
+				c.checkGlobal(t)
+			}
+			if c.repo.explicit(t) || c.broad && looksLikePath(t.value) {
+				if err := c.checkPath(strings.TrimPrefix(t.value, "@"), "inline"); err != nil {
 					return err
 				}
 			}
