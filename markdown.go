@@ -1,0 +1,134 @@
+package main
+
+import (
+	"bytes"
+	"path"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/ast"
+	"github.com/yuin/goldmark/text"
+)
+
+type block struct {
+	doc   string
+	first int
+	text  string
+	shell bool
+}
+
+type ruleGlob struct {
+	line    int
+	pattern string
+}
+
+var globHeader = regexp.MustCompile(`^\s*globs?\s*:\s*`)
+
+func frontMatter(lines []string) (int, []ruleGlob) {
+	if len(lines) < 2 || strings.TrimSpace(lines[0]) != "---" {
+		return 0, nil
+	}
+	end := slices.Index(lines[1:], "---") + 1
+	if end == 0 {
+		return 0, nil
+	}
+	var rules []ruleGlob
+	list := false
+	for i, line := range lines[:end] {
+		line = strings.TrimSpace(line)
+		if globHeader.MatchString(line) {
+			line = globHeader.ReplaceAllString(line, "")
+			list = line == ""
+		} else if list && strings.HasPrefix(line, "- ") {
+			line = strings.TrimSpace(line[2:])
+		} else {
+			list = false
+			continue
+		}
+		if strings.HasPrefix(line, "[") && strings.HasSuffix(line, "]") {
+			line = line[1 : len(line)-1]
+		}
+		for _, item := range strings.Split(line, ",") {
+			if pattern := strings.Trim(strings.TrimSpace(item), "'\""); pattern != "" {
+				rules = append(rules, ruleGlob{i + 1, pattern})
+			}
+		}
+	}
+	return end + 1, rules
+}
+
+// Keep source lines for diagnostics and whole paragraphs for review.
+func markdown(doc string, data []byte) ([]block, []ruleGlob) {
+	lines := strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n")
+	offset, rules := frontMatter(lines)
+	src := []byte(strings.Join(lines[offset:], "\n"))
+	tree := goldmark.DefaultParser().Parse(text.NewReader(src))
+	var blocks []block
+	cursor, line := 0, offset+1
+	ast.Walk(tree, func(node ast.Node, entering bool) (ast.WalkStatus, error) {
+		if !entering {
+			return ast.WalkContinue, nil
+		}
+		shell := false
+		switch n := node.(type) {
+		case *ast.Paragraph, *ast.Heading, *ast.TextBlock:
+		case *ast.FencedCodeBlock:
+			switch strings.ToLower(string(n.Language(src))) {
+			case "bash", "sh", "shell", "zsh", "console", "shell-session":
+				shell = true
+			default:
+				return ast.WalkSkipChildren, nil
+			}
+		default:
+			return ast.WalkContinue, nil
+		}
+		segments := node.Lines()
+		if segments.Len() > 0 {
+			start := segments.At(0).Start
+			line += bytes.Count(src[cursor:start], []byte("\n"))
+			cursor = start
+			blocks = append(blocks, block{doc, line, strings.TrimSuffix(string(segments.Value(src)), "\n"), shell})
+		}
+		return ast.WalkSkipChildren, nil
+	})
+	return blocks, rules
+}
+
+func agentGuide(doc string) bool {
+	switch strings.ToLower(path.Base(doc)) {
+	case "agents.md", "claude.md", "copilot_instructions.md", "copilot-instructions.md":
+		return true
+	}
+	return strings.Contains("/"+doc, "/.cursor/rules/")
+}
+
+type token struct {
+	value, before, after string
+	start, end           int
+}
+
+func inlineCode(line string) []token {
+	var result []token
+	for cursor := 0; cursor < len(line); {
+		i := strings.IndexByte(line[cursor:], 96)
+		if i < 0 {
+			break
+		}
+		start := cursor + i
+		cursor = start
+		for cursor < len(line) && line[cursor] == 96 {
+			cursor++
+		}
+		ticks := line[start:cursor]
+		i = strings.Index(line[cursor:], ticks)
+		if i < 0 {
+			break
+		}
+		end := cursor + i + len(ticks)
+		result = append(result, token{strings.TrimSpace(line[cursor : cursor+i]), line[:start], line[end:], start, end})
+		cursor = end
+	}
+	return result
+}

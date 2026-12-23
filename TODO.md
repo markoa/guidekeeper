@@ -6,7 +6,7 @@
 - [x] Run the Python reference tests and build the Go parser prototype.
 - [x] Check a path in `AGENTS.md` from a plain directory. Report the file
       and line in text and JSON. Test exit codes 0, 1, and 2.
-- [ ] Check Markdown links, imports, globs, and line ranges. Cover nested
+- [x] Check Markdown links, imports, globs, and line ranges. Cover nested
       guides, ignore rules, generated files, placeholders, and symlinks.
 - [ ] Read literal commands from guides and check the nearest manifest.
 - [ ] Check each literal pytest target without running the tests.

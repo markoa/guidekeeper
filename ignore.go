@@ -53,7 +53,7 @@ func (r *repository) loadIgnore(name string) error {
 }
 
 func (r *repository) ignored(name string, dir bool) bool {
-	for name != "." && name != "" {
+	for name != "." && name != "" && name != "/" {
 		for i := len(r.ignores) - 1; i >= 0; i-- {
 			rule := r.ignores[i]
 			if (dir || !rule.directory) && doublestar.MatchUnvalidated(rule.pattern, name) {

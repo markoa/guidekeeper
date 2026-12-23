@@ -160,6 +160,7 @@ func (r *repository) walk(root *os.Root) error {
 			return nil
 		}
 		if d.IsDir() {
+			r.dirs[name] = true
 			file := path.Join(name, ".gitignore")
 			info, err := root.Lstat(filepath.FromSlash(file))
 			if err == nil && info.Mode().IsRegular() {

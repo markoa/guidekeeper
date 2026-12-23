@@ -1,0 +1,156 @@
+package main
+
+import (
+	"bytes"
+	"path"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/bmatcuk/doublestar/v4"
+)
+
+var (
+	link           = regexp.MustCompile(`\]\(<?([^ )>]+)>?(?: [^)]*)?\)`)
+	markdownImport = regexp.MustCompile(`(?:^|[^\w/.@])@((?:\.{1,2}/)?[\w.-]+(?:/[\w.*?\[\]-]+)*\.(?:mdc|md))\b`)
+	placeholder    = regexp.MustCompile(`\[(?:[a-z][a-z0-9]*(?:_[a-z0-9]+)+|[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]*)+|name|path|file|filename)\]`)
+	generated      = regexp.MustCompile(`(?i)^\s*(?:(?:is|are)\s+)?(?:auto[- ]?)?generated\s+by\b`)
+	forbidden      = regexp.MustCompile(`(?i)\b(?:do not|don't|never)\s+(?:create(?:\s+or\s+use)?|use)\s*$`)
+	packageName    = regexp.MustCompile(`(?i)\b(?:imports?|importing|package|module|dependency)\s*$`)
+	pathChars      = regexp.MustCompile(`^[\w.*/?\[\]@+:-]+$`)
+	location       = regexp.MustCompile(`^(.+\.\w+):(\d{1,9})(?:-(\d{1,9})|:(\d{1,9}))?$`)
+	extensions     = strings.Fields("md mdc txt ts tsx js jsx mjs cjs py go rs yml yaml json toml sh bash sql html css png svg pdf ex exs rb java c cpp h kt swift tf env lock mod sum rst mdx")
+)
+
+func localFile(p string) bool {
+	switch path.Base(p) {
+	case "Makefile", "justfile", "Dockerfile", "LICENSE":
+		return true
+	}
+	return slices.Contains(extensions, strings.TrimPrefix(strings.ToLower(path.Ext(p)), "."))
+}
+
+func (r *repository) explicit(t token) bool {
+	if strings.HasPrefix(t.value, "./") || strings.HasPrefix(t.value, "../") {
+		return true
+	}
+	first, rest, _ := strings.Cut(t.value, "/")
+	return rest != "" && r.dirs[first] && !strings.Contains(strings.TrimLeft(first, "."), ".") && !strings.HasPrefix(first, "@") && !packageName.MatchString(t.before)
+}
+
+func candidates(doc, p, source string) []string {
+	relative := path.Join(path.Dir(doc), p)
+	root := path.Clean(p)
+	var options []string
+	if source != "link" && source != "import" && (!strings.HasPrefix(p, "./") || doc == ".github/copilot-instructions.md") {
+		options = append(options, root)
+	}
+	options = append(options, relative)
+	return slices.DeleteFunc(slices.Compact(options), func(s string) bool { return s == ".." || strings.HasPrefix(s, "../") || path.IsAbs(s) })
+}
+
+func (r *repository) matches(pattern string) bool {
+	for name := range r.files {
+		if ok, _ := doublestar.Match(pattern, name); ok {
+			return true
+		}
+	}
+	for name := range r.dirs {
+		if ok, _ := doublestar.Match(pattern, name); ok {
+			return true
+		}
+	}
+	return false
+}
+
+func (r *repository) ignoredGlob(pattern string) bool {
+	var parts []string
+	for part := range strings.SplitSeq(pattern, "/") {
+		if strings.ContainsAny(part, "*?[") {
+			break
+		}
+		parts = append(parts, part)
+	}
+	return len(parts) > 0 && r.ignored(strings.Join(parts, "/"), true)
+}
+
+func (c *checker) checkPath(p, source string) error {
+	if source == "link" {
+		p, _, _ = strings.Cut(p, "#")
+	}
+	loc := location.FindStringSubmatch(p)
+	if loc != nil {
+		p = loc[1]
+	}
+	if p == "" || p == "." || p == ".." || strings.HasPrefix(p, "/") || strings.Contains(p, "://") || placeholder.MatchString(p) || !pathChars.MatchString(p) {
+		return nil
+	}
+	if source == "link" && !localFile(p) {
+		return nil
+	}
+	options := candidates(c.doc, p, source)
+	glob := source == "glob" || strings.ContainsAny(p, "*?[")
+	var files []string
+	valid := false
+	for _, name := range options {
+		if glob {
+			if c.repo.matches(name) || c.repo.ignoredGlob(name) {
+				return nil
+			}
+		} else {
+			if c.repo.files[name] {
+				files = append(files, name)
+			}
+			if c.repo.dirs[name] || c.repo.ignored(name, strings.HasSuffix(p, "/")) {
+				valid = true
+			}
+		}
+	}
+	if len(files) == 1 && loc != nil {
+		data, err := c.repo.read(files[0])
+		if err != nil {
+			return err
+		}
+		if data != nil && !bytes.Contains(data, []byte{0}) && !inBounds(data, loc) {
+			c.report("dead-location", "location in "+files[0]+" is outside its line or column bounds")
+		}
+	}
+	if valid || len(files) > 0 {
+		return nil
+	}
+	if glob {
+		if strings.HasPrefix(p, "**/") {
+			for _, other := range c.rules {
+				if strings.HasSuffix(other.pattern, p[2:]) && c.repo.ignoredGlob(other.pattern) {
+					return nil
+				}
+			}
+		}
+		c.report("dead-glob", p+" matches no files")
+	} else {
+		c.report("dead-path", p+" does not exist")
+	}
+	return nil
+}
+
+func inBounds(data []byte, m []string) bool {
+	start, _ := strconv.Atoi(m[2])
+	end := start
+	if m[3] != "" {
+		end, _ = strconv.Atoi(m[3])
+	}
+	lines := bytes.Split(data, []byte("\n"))
+	if len(lines[len(lines)-1]) == 0 {
+		lines = lines[:len(lines)-1]
+	}
+	if start < 1 || end < start || end > len(lines) {
+		return false
+	}
+	if m[4] == "" {
+		return true
+	}
+	column, _ := strconv.Atoi(m[4])
+	return column >= 1 && column <= utf8.RuneCount(bytes.TrimSuffix(lines[start-1], []byte("\r")))+1
+}

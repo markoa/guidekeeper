@@ -6,3 +6,5 @@ require (
 	github.com/bmatcuk/doublestar/v4 v4.10.0
 	github.com/pelletier/go-toml/v2 v2.2.4
 )
+
+require github.com/yuin/goldmark v1.7.13

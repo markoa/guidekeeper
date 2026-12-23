@@ -1,12 +1,8 @@
 package main
 
 import (
-	"bytes"
-	"errors"
-	"io/fs"
-	"os"
-	"path/filepath"
-	"regexp"
+	"cmp"
+	"slices"
 	"strings"
 )
 
@@ -15,77 +11,96 @@ type issue struct {
 	Line     int    `json:"line"`
 	Code     string `json:"code"`
 	Message  string `json:"message"`
+	Hint     string `json:"hint"`
 	Severity string `json:"severity"`
 }
 
-const guide = "AGENTS.md"
-
-var inlinePath = regexp.MustCompile("`([a-zA-Z0-9_.+/-]+/[a-zA-Z0-9_.+/-]+)`")
-
-func scan(dir string) ([]issue, error) {
-	root, err := os.OpenRoot(dir)
-	if err != nil {
-		return nil, err
-	}
-	defer root.Close()
-
-	issues := []issue{}
-	info, err := root.Lstat(guide)
-	if errors.Is(err, os.ErrNotExist) {
-		return issues, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	if !info.Mode().IsRegular() || info.Size() > 2_000_000 {
-		return issues, nil
-	}
-
-	data, err := fs.ReadFile(root.FS(), guide)
-	if err != nil {
-		return nil, err
-	}
-
-	for i, line := range bytes.Split(data, []byte("\n")) {
-		for _, match := range inlinePath.FindAllStringSubmatch(string(line), -1) {
-			target := match[1]
-			missing, err := missingPath(root, target)
-			if err != nil {
-				return nil, err
-			}
-			if missing {
-				issues = append(issues, issue{
-					Path: guide, Line: i + 1, Code: "dead-path",
-					Message: target + " does not exist", Severity: "error",
-				})
-			}
-		}
-	}
-	return issues, nil
+type checker struct {
+	repo   *repository
+	cfg    config
+	issues []issue
+	doc    string
+	line   int
+	rules  []ruleGlob
 }
 
-func missingPath(root *os.Root, target string) (bool, error) {
-	if !filepath.IsLocal(target) {
-		return false, nil
-	}
-	// Without ./, require a known directory so imports like net/http
-	// don't turn into broken paths.
-	first, _, _ := strings.Cut(target, "/")
-	if first != "." {
-		if strings.Contains(first, ".") {
-			return false, nil
+func (c *checker) report(code, message string) {
+	c.issues = append(c.issues, issue{Path: c.doc, Line: c.line, Code: code, Message: message, Severity: "error"})
+}
+
+func scan(dir string) ([]issue, error) {
+	var issues []issue
+	err := workingTree(dir, func(r *repository) error {
+		c := checker{repo: r, issues: []issue{}}
+		if err := c.check(); err != nil {
+			return err
 		}
-		info, err := root.Lstat(first)
-		if errors.Is(err, os.ErrNotExist) {
-			return false, nil
+		issues = c.issues
+		return nil
+	})
+	return issues, err
+}
+
+func (c *checker) check() error {
+	cfg, docs, err := c.repo.documents()
+	if err != nil {
+		return err
+	}
+	c.cfg = cfg
+	for _, doc := range docs {
+		data, err := c.repo.read(doc)
+		if err != nil {
+			return err
 		}
-		if err != nil || !info.IsDir() {
-			return false, err
+		blocks, rules := markdown(doc, data)
+		c.doc, c.rules = doc, rules
+		for _, rule := range rules {
+			c.line = rule.line
+			if err := c.checkPath(rule.pattern, "glob"); err != nil {
+				return err
+			}
+		}
+		for _, b := range blocks {
+			for i, line := range strings.Split(b.text, "\n") {
+				c.line = b.first + i
+				if err := c.checkLine(line, b.shell); err != nil {
+					return err
+				}
+			}
 		}
 	}
-	_, err := root.Lstat(filepath.FromSlash(target))
-	if errors.Is(err, os.ErrNotExist) {
-		return true, nil
+	slices.SortFunc(c.issues, func(a, b issue) int {
+		return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Line, b.Line), cmp.Compare(a.Code, b.Code), cmp.Compare(a.Message, b.Message))
+	})
+	c.issues = slices.Compact(c.issues)
+	return nil
+}
+
+func (c *checker) checkLine(line string, shell bool) error {
+	if shell {
+		return nil
 	}
-	return false, err
+	if agentGuide(c.doc) {
+		for _, t := range inlineCode(line) {
+			if generated.MatchString(t.after) || forbidden.MatchString(t.before) {
+				continue
+			}
+			if c.repo.explicit(t) {
+				if err := c.checkPath(t.value, "inline"); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	for _, m := range link.FindAllStringSubmatch(line, -1) {
+		if err := c.checkPath(m[1], "link"); err != nil {
+			return err
+		}
+	}
+	for _, m := range markdownImport.FindAllStringSubmatch(line, -1) {
+		if err := c.checkPath(m[1], "import"); err != nil {
+			return err
+		}
+	}
+	return nil
 }
