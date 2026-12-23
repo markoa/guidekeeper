@@ -6,17 +6,12 @@ import (
 	"fmt"
 	"io"
 	"maps"
-	"os"
 	"runtime/debug"
 	"slices"
 	"strings"
 	"time"
 	"unicode"
 )
-
-func main() {
-	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
-}
 
 func run(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("guidekeeper", flag.ContinueOnError)

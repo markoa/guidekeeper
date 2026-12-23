@@ -1,7 +1,9 @@
-.PHONY: build test
+.PHONY: build install test vet
 
-build:
-	go build .
+tags := $(shell cat grammar.tags)
 
-test:
-	go test ./...
+build install:
+	@go $@ -tags "$(tags)" -ldflags="-s -w" .
+
+test vet:
+	@go $@ -tags "$(tags)" ./...

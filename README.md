@@ -43,7 +43,7 @@ for a match in that file.
 
 ## Try it
 
-With Go 1.24 or later, run `go install .` from this checkout.
+With Go 1.24 or later, run `make install` from this checkout.
 Then run `guidekeeper` in your repo, or point it at another directory with
 `guidekeeper ../my-project`.
 
