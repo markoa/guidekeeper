@@ -79,3 +79,24 @@ func TestNoSpeculativeRenameHints(t *testing.T) {
 		}
 	}
 }
+
+func TestLanguageSpecificNames(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"lib.ex":  "defmodule Accounts do\n  def create_user(name), do: name\nend\n",
+		"lib.rb":  "def ready?\n  true\nend\n",
+		"lib.ps1": "function New-Account { Write-Output 'OK' }\n",
+		"AGENTS.md": "`Accounts.create_user/1` is defined in `lib.ex`.\n" +
+			"`Accounts.update_user/1` is defined in `lib.ex`.\n" +
+			"`lib.rb` defines `ready?`.\n`lib.rb` defines `absent?`.\n" +
+			"`lib.ps1` defines `New-Account`.\n`lib.ps1` defines `New-Session`.",
+	})
+	expectIssues(t, dir, "AGENTS.md:2 dead-symbol", "AGENTS.md:4 dead-symbol", "AGENTS.md:6 dead-symbol")
+}
+
+func TestUnsupportedAndAmbiguousSymbols(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"AGENTS.md": "`file.nim` defines `old`.\n`file.jq` defines `old`.\n`file.m` defines `old`.\n`bad.rb` defines `old`.\n`file.rb` defines `old`.",
+		"file.nim":  "proc newName() = discard", "file.jq": "def current: .;", "file.m": "a = 1;", "bad.rb": "def current(", "file.rb": "def current\n  old()\nend\n",
+	})
+	expectIssues(t, dir, "AGENTS.md:5 dead-symbol")
+}

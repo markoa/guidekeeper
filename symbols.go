@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -83,6 +84,30 @@ func collectDeclarations(root *ts.Node, l *ts.Language, src []byte, names map[st
 }
 
 var symbolName = regexp.MustCompile(`^([A-Za-z_]\w*)(?:\(\))?$`)
+var elixirSymbol = regexp.MustCompile(`^(?:[A-Z]\w*\.)*([a-z_]\w*[!?]?)(?:/\d+|\(\))?$`)
+var extendedSymbol = regexp.MustCompile(`^([A-Za-z_][\w-]*[!?]?)(?:\(\))?$`)
+
+// Match the local name in the named file. A qualification or Elixir
+// arity helps identify a reference but is not checked as a signature.
+func documentedName(text, file string) string {
+	grammar := languages[path.Ext(file)]
+	pattern := symbolName
+	if grammar != nil {
+		switch grammar.Name {
+		case "elixir":
+			if m := elixirSymbol.FindStringSubmatch(text); m != nil {
+				return m[1]
+			}
+		case "ruby", "clojure", "commonlisp", "scheme", "powershell", "bash", "fish", "julia":
+			pattern = extendedSymbol
+		}
+	}
+	if m := pattern.FindStringSubmatch(text); m != nil {
+		return m[1]
+	}
+	return ""
+}
+
 var symbolFirst = regexp.MustCompile(`(?i)^\s*(?:is\s+|are\s+)?(?:defined|declared|exported|implemented)\s+(?:in|by|from)\s*$`)
 var fileFirst = regexp.MustCompile(`(?i)^\s*(?:defines|declares|exports|implements)\s+(?:(?:the\s+)?(?:function|class|type|symbol)\s+)?$`)
 
@@ -97,11 +122,10 @@ func (c *checker) declarations(line string, tokens []token) error {
 		default:
 			continue
 		}
-		match := symbolName.FindStringSubmatch(a.value)
-		if match == nil || !sourceFile(b.value) || !pathChars.MatchString(b.value) || placeholder.MatchString(b.value) {
+		name := documentedName(a.value, b.value)
+		if name == "" || !sourceFile(b.value) || !pathChars.MatchString(b.value) || placeholder.MatchString(b.value) {
 			continue
 		}
-		name := match[1]
 		if c.delta != nil {
 			c.scoped[name] = true
 		}
