@@ -24,12 +24,28 @@
 - [x] Add 20 apps and [review existing findings](VALIDATION.md#findings-in-the-untouched-apps).
 - [x] [Audit the same apps independently](VALIDATION.md#independent-audit)
       and separate missed checks from files outside the default scan.
-- [ ] Check Markdown section links when the target file exists. Cover
-      renamed headings, duplicate headings and explicit anchors.
-- [ ] Test documented version requirements against package manifests.
-      Start with Actual's Node requirements and Glance's Go toolchain.
-- [ ] Check whether focused test commands select the promised tests.
-      Use Immich's Playwright projects and PhotoPrism's Go build tags.
+
+### 33 static checks from the [independent review](benchmarks/audit.md)
+
+- [ ] Check 12 WeKan links to missing sections. Cover duplicate headings,
+      explicit anchors, links within a page and links between pages.
+- [ ] Resolve four GitHub file links against the checkout. Check the
+      repository and branch before treating the target as local.
+- [ ] Check ten file references in code spans, file trees and commands.
+      Cover missing source files, directories, dotfiles and scripts.
+- [ ] Check two Playwright references, a named project and a test file.
+- [ ] Compare Node and Go minimum versions with the nearest manifest.
+- [ ] Check the dependencies a guide says are in package.json.
+- [ ] Compare two documented environment defaults with literal values in code.
+- [ ] Test valid examples and code-only changes. Rerun all 48 projects,
+      review every new finding and count false alarms separately.
+
+### Further checks
+
+- [ ] Evaluate the other 19 borderline cases before adding specialized
+      parsers. Include Go build tags and CLI option declarations.
+- [ ] Use the 56 remaining cases to test semantic review of behavior,
+      workflows, conditional defaults and conflicting instructions.
 - [ ] Recognize tracked symlinks and submodule paths without reading
       outside the repo.
 - [ ] Check commands in the directory the guide specifies. Cover Jitsi's
