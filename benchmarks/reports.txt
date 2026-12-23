@@ -120,3 +120,56 @@ fixed zulip/zulip docs/production/install.md:23 dead-path ../contributing/contri
 fixed zulip/zulip docs/production/modify.md:233 dead-path ../contributing/contributing.md does not exist
 confirmed zulip/zulip docs/subsystems/logging.md:261 dead-path zerver/lib/report.py does not exist
 confirmed zulip/zulip docs/subsystems/notifications.md:100 dead-path web/src/notifications.js does not exist
+confirmed trailheadapps/apex-recipes README.md:200 dead-path .eslintignore does not exist
+confirmed bats-core/bats-core README.md:59 dead-section section #whats-the-plan-and-why not found in README.md
+confirmed bats-core/bats-core docs/CONTRIBUTING.md:40 dead-section section #gotchas not found in docs/CONTRIBUTING.md
+confirmed bats-core/bats-core docs/CONTRIBUTING.md:41 dead-section section #open-source-license not found in docs/CONTRIBUTING.md
+confirmed cpm-cmake/CPM.cmake README.md:176 dead-section section #cpmuselocalpackages not found in README.md
+confirmed catchorg/Catch2 docs/assertions.md:150 dead-section section #thread-safe-assertions not found in docs/limitations.md
+confirmed catchorg/Catch2 docs/release-notes.md:1529 dead-section section #disablingexceptions not found in docs/configuration.md
+confirmed catchorg/Catch2 docs/release-notes.md:1981 dead-section section #catch_config_cpp11_stream_insertable_check not found in docs/configuration.md
+confirmed catchorg/Catch2 docs/release-notes.md:2055 dead-path build-systems.md does not exist
+confirmed catchorg/Catch2 docs/test-cases-and-sections.md:26 dead-section section #specify-the-section-to-run not found in docs/command-line.md
+confirmed catchorg/Catch2 docs/thread-safety.md:23 dead-section section #thread-safety not found in docs/configuration.md
+confirmed fmtlib/fmt README.md:55 dead-section section #speed-tests not found in README.md
+confirmed graphql-compose/graphql-compose-examples README.md:46 dead-path examples/userForRelay does not exist
+confirmed Kotlin/kotlinx.serialization README.md:16 dead-section section #CBOR not found in formats/README.md
+confirmed Kotlin/kotlinx.serialization README.md:16 dead-section section #HOCON not found in formats/README.md
+confirmed Kotlin/kotlinx.serialization README.md:16 dead-section section #JSON not found in formats/README.md
+confirmed Kotlin/kotlinx.serialization README.md:16 dead-section section #ProtoBuf not found in formats/README.md
+confirmed Kotlin/kotlinx.serialization README.md:16 dead-section section #properties not found in formats/README.md
+confirmed Kotlin/kotlinx.serialization docs/value-classes.md:96 dead-section section #hand-written-composite-serializer not found in docs/serializers.md
+confirmed Kotlin/kotlinx.serialization docs/value-classes.md:125 dead-section section #primitive-serializer not found in docs/serializers.md
+confirmed modular/mojo Mojo/AGENTS.md:211 dead-path docs/README.md does not exist
+unverified modular/mojo Mojo/docs/site/AGENTS.md:6 dead-path ../../../docs/internal/MarkdownStyleGuide.md does not exist
+unverified modular/mojo max/AGENTS.md:228 dead-path docs/internal/CompileOnCpuRunOnGpu.md does not exist
+unverified modular/mojo max/docs/site/AGENTS.md:6 dead-path ../../../docs/internal/MarkdownStyleGuide.md does not exist
+confirmed modular/mojo max/mach/AGENTS.md:54 dead-path ../../.github/workflows/machEngine.yaml does not exist
+unverified modular/mojo max/mach/AGENTS.md:162 dead-path ../../docs/internal/MarkdownStyleGuide.md does not exist
+false modular/mojo max/mach/AGENTS.md:224 dead-path docs/README.INTERNAL.md does not exist
+unverified modular/mojo max/python/docs/AGENTS.md:174 dead-path docs/internal/PythonDocstringStyleGuide.md does not exist
+unverified modular/mojo max/python/max/_entrypoints/cli/serve/AGENTS.md:10 dead-path ../../../../../docs/internal/max-serve/engine-selection.md does not exist
+unverified modular/mojo max/python/max/pipelines/architectures/deepseekV4/AGENTS.md:9 dead-path max/docs/internal/dsv4-bringup/ does not exist
+confirmed modular/mojo max/tests/tests/graph/ops/.cursor/rules/ops-testing.mdc:13 dead-path SDK/integration-test/python/graph/ does not exist
+confirmed modular/mojo max/tests/tests/graph/ops/.cursor/rules/ops-testing.mdc:45 dead-path SDK/docs/GraphAPITesting.md does not exist
+confirmed modular/mojo plugins/dragonfly/AGENTS.md:74 dead-glob max/kernels/src/qaic/* matches no files
+confirmed modular/mojo plugins/dragonfly/AGENTS.md:242 dead-glob max/kernels/src/qaic/*/registrations.mojo matches no files
+confirmed modular/mojo plugins/example/AGENTS.md:33 dead-path bazel/lint/lint_owners.py does not exist
+confirmed modular/mojo plugins/opencl/AGENTS.md:195 dead-path bazel/lint/lint_owners.py does not exist
+confirmed mirage/ocaml-cohttp README.md:43 dead-section section #creating-custom-resolver--a-docker-socket-client-example not found in README.md
+confirmed thephpleague/commonmark docs/1.x/index.md:14 dead-path LICENSE does not exist
+confirmed prisma/prisma-examples README.md:25 dead-section section #ci-status not found in README.md
+confirmed sqlc-dev/sqlc docs/howto/overrides.md:51 dead-path internal/codegen/golang/mysql_type.go does not exist
+confirmed sqlc-dev/sqlc docs/howto/overrides.md:51 dead-path internal/codegen/golang/postgresql_type.go does not exist
+confirmed Alamofire/Alamofire README.md:21 dead-section section ##request-parameters-and-parameter-encoders not found in Documentation/Usage.md
+confirmed Alamofire/Alamofire README.md:33 dead-section section #donations not found in README.md
+confirmed SnapKit/SnapKit README.md:13 dead-section section #migration-guides not found in README.md
+confirmed onevcat/Kingfisher docs/project-overview.md:60 dead-path Sources/Extensions/WKInterfaceImage+Kingfisher.swift does not exist
+confirmed onevcat/Kingfisher docs/project-overview.md:62 dead-path Sources/Extensions/TVMonogramView+Kingfisher.swift does not exist
+confirmed teal-language/tl docs/src/arrays.md:44 dead-section section #functions not found in docs/src/arrays.md
+confirmed teal-language/tl docs/src/tuples.md:22 dead-section section #union-types not found in docs/src/tuples.md
+confirmed a-h/templ .github/copilot-instructions.md:79 dead-path ./parser/v2/formattestdata does not exist
+confirmed remix-run/react-router docs/api/data-routers/createBrowserRouter.md:241 dead-section section #v690 not found in CHANGELOG.md
+confirmed remix-run/react-router docs/api/data-routers/createHashRouter.md:240 dead-section section #v690 not found in CHANGELOG.md
+confirmed date-fns/date-fns AGENTS.md:11 dead-path core/docs/i18nContributionGuide.md does not exist
+confirmed ghdl/ghdl README.md:116 dead-path CONTRIBUTING.md does not exist
