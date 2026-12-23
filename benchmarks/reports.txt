@@ -341,3 +341,12 @@ confirmed jellyfin/jellyfin README.md:139 config-count documented 2 Codespaces c
 confirmed jellyfin/jellyfin README.md:171 dead-profile Jellyfin.Server (nowebcontent) is not a launch profile in Jellyfin.Server/Properties/launchSettings.json
 confirmed KRTirtho/spotube AGENTS.md:23 version-mismatch documented JVM target is 11, composeApp/build.gradle.kts sets 17
 confirmed KRTirtho/spotube AGENTS.md:124 version-mismatch documented Gradle is 8.14.3, gradle/wrapper/gradle-wrapper.properties sets 9.9.3
+confirmed hedgedoc/hedgedoc docs/content/tutorials/setup.md:34 dead-env documented HD_SESSION_SECRET, backend/src/config/auth.config.ts reads HD_AUTH_SESSION_SECRET instead
+confirmed hedgedoc/hedgedoc docs/content/tutorials/setup.md:36 dead-env documented HD_DATABASE_PASS, backend/src/config/database.config.ts reads HD_DATABASE_PASSWORD instead
+confirmed koel/koel .cursor/rules/laravel-boost.mdc:41 retired-script script 'dev' in package.json only prints a removal notice
+confirmed koel/koel .cursor/rules/laravel-boost.mdc:166 retired-script script 'dev' in package.json only prints a removal notice
+confirmed koel/koel .github/copilot-instructions.md:38 retired-script script 'dev' in package.json only prints a removal notice
+confirmed koel/koel .github/copilot-instructions.md:163 retired-script script 'dev' in package.json only prints a removal notice
+confirmed koel/koel AGENTS.md:24 retired-script script 'dev' in package.json only prints a removal notice
+confirmed koel/koel AGENTS.md:149 retired-script script 'dev' in package.json only prints a removal notice
+confirmed benbusby/whoogle-search README.md:494 dead-env documented WHOOGLE_TOR_PASS, app/request.py reads WHOOGLE_TOR_USE_PASS instead

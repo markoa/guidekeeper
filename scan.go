@@ -38,6 +38,7 @@ type checker struct {
 	rules        []ruleGlob
 	github       *string
 	defaults     map[string]fallback
+	environment  map[string]string
 	projects     map[string]map[string]bool
 	sections     map[string]map[string]bool
 	declared     map[string]declarationSet
@@ -163,6 +164,9 @@ func (c *checker) checkLine(line, previous string, b block) error {
 	}
 	c.checkConvention(line)
 	if !b.noncurrent {
+		if err := c.checkEnvironment(line); err != nil {
+			return err
+		}
 		if err := c.developmentSettings(line, b.section); err != nil {
 			return err
 		}

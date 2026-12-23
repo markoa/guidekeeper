@@ -143,12 +143,17 @@ func (c *checker) command(value string) error {
 		c.scripts[file] = c.repo.targets(file, data)
 	}
 	if names := c.scripts[file]; names != nil && !names[target] {
+		if _, retired := names[target]; retired {
+			c.report("retired-script", fmt.Sprintf("script '%s' in %s only prints a removal notice", target, file))
+			return nil
+		}
 		c.report("dead-command", fmt.Sprintf("%s target/script '%s' not found in %s", runner, target, file))
 	}
 	return nil
 }
 
-// A nil set means the manifest can't establish that a target is absent.
+// A nil set means the manifest cannot establish absence. A false entry
+// is a script that only prints a removal notice.
 func (r *repository) targets(file string, data []byte) map[string]bool {
 	if data == nil {
 		return nil
@@ -176,8 +181,9 @@ func (r *repository) targets(file string, data []byte) map[string]bool {
 		if json.Unmarshal(data, &pkg) != nil {
 			return nil
 		}
-		for name := range pkg.Scripts {
-			names[name] = true
+		for name, raw := range pkg.Scripts {
+			var command string
+			names[name] = json.Unmarshal(raw, &command) != nil || !removalNotice.MatchString(strings.TrimSpace(command))
 		}
 	case "pyproject.toml":
 		type scripts struct{ Scripts map[string]any }
@@ -251,3 +257,6 @@ func (r *repository) targets(file string, data []byte) map[string]bool {
 	}
 	return names
 }
+
+// A warning followed by a working build step is still a working script.
+var removalNotice = regexp.MustCompile(`(?i)^node -e ["']console\.(?:warn|error|log)\(["'][^;&|()]*\b(?:has been|was|is) removed\b[^;&|()]*["']\);?["']$`)
