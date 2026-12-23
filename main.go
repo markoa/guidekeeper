@@ -21,20 +21,39 @@ func main() {
 func run(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("guidekeeper", flag.ContinueOnError)
 	flags.SetOutput(stderr)
+	flags.Usage = func() {
+		fmt.Fprintln(stderr, "Usage: guidekeeper [flags] [directory]")
+		flags.PrintDefaults()
+	}
 	var opts options
 	semantic := flags.Bool("semantic", false, "send linked paragraphs and diffs to OpenAI (requires --diff or --affected)")
 	flags.StringVar(&opts.affected, "affected", "", "check working-tree references affected since REF")
 	flags.StringVar(&opts.diff, "diff", "", "report new issues from the merge base of REF to HEAD")
 	flags.BoolVar(&opts.broad, "broad", false, "also check ambiguous paths, commands and unqualified symbols")
 	version := flags.Bool("version", false, "print the build version")
-	root := flags.String("root", ".", "directory to check")
 	format := flags.String("format", "text", "output format (text or json)")
+
+	// Go's flag parser stops at the first positional argument. Also allow
+	// the directory before the flags, as in guidekeeper ../app --format json.
+	dir := "."
+	dirFirst := len(args) > 0 && !strings.HasPrefix(args[0], "-")
+	if dirFirst {
+		dir, args = args[0], args[1:]
+	}
 	if err := flags.Parse(args); err == flag.ErrHelp {
 		return 0
 	} else if err != nil {
 		return 2
 	}
-	if (opts.affected != "" && opts.diff != "") || flags.NArg() != 0 || (*format != "text" && *format != "json") {
+	if flags.NArg() > 1 || (dirFirst && flags.NArg() > 0) {
+		fmt.Fprintln(stderr, "guidekeeper: expected at most one directory")
+		flags.Usage()
+		return 2
+	}
+	if flags.NArg() == 1 {
+		dir = flags.Arg(0)
+	}
+	if (opts.affected != "" && opts.diff != "") || (*format != "text" && *format != "json") {
 		flags.Usage()
 		return 2
 	}
@@ -57,7 +76,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		opts.review = &result
 	}
 	start := time.Now()
-	issues, err := inspect(*root, opts)
+	issues, err := inspect(dir, opts)
 	if err != nil {
 		fmt.Fprintln(stderr, "guidekeeper:", display(err.Error()))
 		return 2

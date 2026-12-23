@@ -1,8 +1,8 @@
 # Guidekeeper CLI
 
-Run `guidekeeper` for a full scan, including untracked files. Use
-`--root DIR` to start somewhere else. Inside a Git checkout, the scan
-starts at the repository root.
+Run `guidekeeper` in the current directory or `guidekeeper ../my-project`
+to check another directory. Inside a Git checkout, the scan starts at
+the repository root and includes untracked files.
 
 | Command | What it reports |
 | --- | --- |

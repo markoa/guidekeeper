@@ -46,7 +46,7 @@ func TestBrokenPath(t *testing.T) {
 
 func TestPlainDirectory(t *testing.T) {
 	dir := t.TempDir()
-	args := []string{"--root", dir, "--format", "json"}
+	args := []string{"--format", "json", dir}
 	var out, stderr bytes.Buffer
 	checkClean := func() {
 		t.Helper()
@@ -70,7 +70,10 @@ func TestPlainDirectory(t *testing.T) {
 
 func TestUsageErrors(t *testing.T) {
 	for _, args := range [][]string{
-		{"--root", filepath.Join(t.TempDir(), "missing")},
+		{filepath.Join(t.TempDir(), "missing")},
+		{"--root", "."},
+		{".", "."},
+		{"--format", "json", ".", "."},
 		{"--format", "xml"},
 	} {
 		var out, stderr bytes.Buffer

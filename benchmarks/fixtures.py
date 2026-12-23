@@ -28,7 +28,7 @@ def paired(self, *flags):
         (self.root / "guidekeeper.toml").write_bytes(config.read_bytes())
     # Python checks the working tree, including edits after the last commit.
     mapped = ["--affected" if f == "--diff" else f for f in flags]
-    result = subprocess.run([binary, "--root", self.root, *mapped], capture_output=True,
+    result = subprocess.run([binary, *mapped, self.root], capture_output=True,
                             text=True, env=dict(os.environ, OPENAI_API_KEY=""))
     self.assertEqual(expected.returncode, result.returncode, (flags, result.stderr))
     if "json" in flags and expected.returncode < 2:

@@ -41,7 +41,7 @@ AGENTS.md:28  dead-test-path  pytest target tests/ifds does not exist
 
 With Go 1.24 or later, run `go install .` from this checkout.
 Then run `guidekeeper` in your repo, or point it at another directory with
-`guidekeeper --root ../my-project`.
+`guidekeeper ../my-project`.
 
 Static checks run offline and never execute commands from your docs.
 Git is optional unless you want rename hints or a pull request comparison.

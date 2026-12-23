@@ -79,8 +79,12 @@ CGO_ENABLED=0 go build -o /tmp/guidekeeper .
 
 python benchmarks/fixtures.py /tmp/guidekeeper /path/to/docdrift
 python benchmarks/compare.py /tmp/guidekeeper "$(command -v docdrift)"
-python /path/to/docdrift/benchmarks/replay_pyflow.py /path/to/pyflow --cli /tmp/guidekeeper
+python /path/to/docdrift/benchmarks/replay_pyflow.py /path/to/pyflow
 ```
+
+To replay pyflow with Guidekeeper, make a copy of the reference script.
+In `scan()`, use `[*cli, "--format", "json", str(path)]` for the command
+and run the copy with `--cli /tmp/guidekeeper`.
 
 The reference suite passed all 18 tests. Fourteen call the CLI directly.
 The [fixture adapter](benchmarks/fixtures.py) paired all 25 calls, mapping

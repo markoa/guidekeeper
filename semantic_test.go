@@ -48,7 +48,7 @@ func TestReviewFailurePreservesStaticIssues(t *testing.T) {
 	commit(t, dir)
 	writeFile(t, filepath.Join(dir, "new.py"), "x=1")
 	var out, stderr bytes.Buffer
-	code := run([]string{"--root", dir, "--affected", "HEAD", "--semantic", "--format", "json"}, &out, &stderr)
+	code := run([]string{dir, "--affected", "HEAD", "--semantic", "--format", "json"}, &out, &stderr)
 	var result struct {
 		Issues []issue
 		review

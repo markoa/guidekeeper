@@ -25,7 +25,7 @@ def git(root, *args):
     ], cwd=root, env=env, text=True).strip()
 
 def scan(root, tool, *flags):
-    run = subprocess.run([tool, "--root", root, "--format", "json", *flags],
+    run = subprocess.run([tool, "--format", "json", *flags], cwd=root,
                          capture_output=True, env=env, text=True, timeout=180)
     if run.returncode not in (0, 1):
         raise RuntimeError(run.stderr)

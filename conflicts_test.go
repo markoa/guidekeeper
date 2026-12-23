@@ -14,7 +14,7 @@ func TestAdvisory(t *testing.T) {
 	})
 	expectIssues(t, dir, "CLAUDE.md:1 conflict")
 	var out bytes.Buffer
-	if code := run([]string{"--root", dir}, &out, &out); code != 0 || !strings.Contains(out.String(), "conflict (advisory)") {
+	if code := run([]string{dir}, &out, &out); code != 0 || !strings.Contains(out.String(), "conflict (advisory)") {
 		t.Fatalf("exit %d: %s", code, &out)
 	}
 }
