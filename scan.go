@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"slices"
+	"strings"
 )
 
 type issue struct {
@@ -175,6 +176,11 @@ func (c *checker) checkLine(line string, shell bool) error {
 			if err := c.command(t.value); err != nil {
 				return err
 			}
+		}
+		// A code span used as a link label can be an abbreviated path.
+		// Check the actual destination below.
+		if strings.HasSuffix(t.before, "[") && strings.HasPrefix(t.after, "](") {
+			continue
 		}
 		if file := c.sourceReference(t, tokens); file != "" {
 			if external, err := c.dependencyReference(t); err != nil {

@@ -82,6 +82,20 @@ func (r *repository) ignoredGlob(pattern string) bool {
 	return len(parts) > 0 && r.ignored(strings.Join(parts, "/"), true)
 }
 
+var siteVariable = regexp.MustCompile(`^@[A-Z][A-Z_0-9]*@`)
+
+// A rendered page can have a source extension of its own. Only accept
+// alternatives backed by a file at the same path in the docs tree.
+func (r *repository) docPage(name string) bool {
+	if !strings.HasPrefix(name, "docs/") {
+		return false
+	}
+	if base, ok := strings.CutSuffix(name, ".html"); ok {
+		return r.files[base+".rst"] || r.files[base+".fsx"] || r.files[base+".md"]
+	}
+	return sourceFile(name) && r.files[name+".md"]
+}
+
 func (c *checker) checkPath(p, source string) error {
 	if source == "link" {
 		var fragment string
@@ -102,10 +116,22 @@ func (c *checker) checkPath(p, source string) error {
 	if p == "" || p == "." || p == ".." || strings.HasPrefix(p, "/") || strings.Contains(p, "://") || placeholder.MatchString(p) || (source != "pytest" && !pathChars.MatchString(p)) {
 		return nil
 	}
-	if source == "link" && !localFile(p) {
+	if source == "link" && (!localFile(p) || siteVariable.MatchString(p)) {
 		return nil
 	}
 	options := candidates(c.doc, p, source)
+	if source == "link" {
+		if len(options) == 0 || c.repo.docPage(options[0]) {
+			return nil
+		}
+		if c.doc == ".github/copilot-instructions.md" && strings.HasPrefix(p, ".github/") {
+			options = append(options, path.Clean(p))
+		}
+		if strings.HasPrefix(c.doc, "docs/") && c.repo.files["docs/_sidebar.md"] && c.repo.files["docs/index.html"] {
+			// Docsify resolves routes from the site root by default.
+			options = append(options, path.Join("docs", p))
+		}
+	}
 	glob := source == "glob" || strings.ContainsAny(p, "*?[")
 	c.linkChanges(options, glob)
 	var files []string

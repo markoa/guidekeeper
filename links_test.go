@@ -45,3 +45,17 @@ func TestSubmoduleReference(t *testing.T) {
 		t.Fatalf("%+v %v", got, err)
 	}
 }
+
+func TestLinksInProjectDocs(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"docs/guide.md": "[page](page.html) [sample](sample.html) [api](api.tsx)\n" +
+			"[outside](../../v1/README.md) [generated](@API_BASE@/v2/index.html)\n" +
+			"[missing](wrong.html) [bad](missing.tsx)\n",
+		"docs/page.rst": "", "docs/sample.fsx": "", "docs/api.tsx.md": "",
+		".github/copilot-instructions.md": "[release](.github/skills/release.md)\n",
+		".github/skills/release.md":       "",
+		"pkg/AGENTS.md":                   "[`../incorrect.go`](actual.go)\n[`./actual.go`](missing.go)\n",
+		"pkg/actual.go":                   "",
+	})
+	expectIssues(t, dir, "docs/guide.md:3 dead-path", "docs/guide.md:3 dead-path", "pkg/AGENTS.md:2 dead-path")
+}
