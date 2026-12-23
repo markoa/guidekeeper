@@ -19,7 +19,7 @@
       existing problems out of the report.
 - [x] Support broad scans and working-tree comparisons.
 - [x] Add opt-in semantic checks for passages linked to a change.
-- [ ] Run the README examples and record what was tested and what was missed.
+- [x] Run the README examples and record what was tested and what was missed.
 
 ## Later
 
