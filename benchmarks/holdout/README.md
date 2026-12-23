@@ -4,6 +4,9 @@ These five checkouts are separate from the 45 apps used to plan fixes.
 The reviews were written before any scan. Keep the case-level evidence
 in this directory out of development and routine test updates.
 
+The [first independent evaluation](evaluation.md) compares `92cc964`
+with `bc0969b` and accounts for every report on the untouched apps.
+
 Once a candidate is frozen, compare it with the baseline on the same
 commits. From the repository root run
 

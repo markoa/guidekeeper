@@ -2,8 +2,8 @@
 
 ## Before shipping v0.1.0
 
-- [ ] Compare the frozen checker with the original baseline on all five
-      holdout apps. Check the blind reviews and verify every report.
+- [x] [Compare the frozen checker with the original baseline](benchmarks/holdout/evaluation.md)
+      on all five holdout apps. Check the blind reviews and verify every report.
 - [ ] Review the diagnostics a developer sees locally and in a pull
       request. Make sure each one points to the problem and explains
       what to check.

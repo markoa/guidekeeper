@@ -94,10 +94,12 @@ Passing means the planted checks worked and the reports matched the
 recorded expectations. The independent review measures what those
 checks leave out.
 
-The [five holdouts](benchmarks/holdout/README.md) stayed out of this
-rerun. On the original baseline (`92cc964`), both scans caught all
-five moves, all five removed scripts and four renames. The 22 reports
-on untouched holdout checkouts remain unclassified.
+We evaluated the [five holdouts](benchmarks/holdout/evaluation.md)
+separately after freezing the checker. The baseline (`92cc964`) and
+`bc0969b` produced identical reports. Both caught four of 25 reviewed
+claims in default files. All 22 reports came from Thunderbird for Android.
+Fourteen were real and eight were false alarms. Both versions missed the
+same planted C++ rename in Strawberry.
 
 ## Real projects for every grammar
 
