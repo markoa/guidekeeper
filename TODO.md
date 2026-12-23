@@ -72,20 +72,26 @@
 
 ### Static checks from the [45-app review](benchmarks/product-audit.md)
 
-- [ ] Pin all 25 misses and reject the 121 false alarms before making
-      changes. Protect all 29 confirmed and two uncertain findings.
-- [ ] Fix Cursor links, examples, historical paths, proposals, generated
+- [x] Pin the [25 selected misses](benchmarks/product-static.txt) and
+      reject the 121 false alarms before changing the checker. Protect
+      all 29 confirmed and two uncertain findings.
+- [x] Fix Cursor links, examples, historical paths, proposals, generated
       files and references to other checkouts. Keep broken links visible.
-- [ ] Check five path claims, including test commands and negative globs.
-- [ ] Compare nine version claims with package and build settings.
-- [ ] Check three renamed environment variables and one retired script.
-- [ ] Check two Compose commands, two development settings and three
+- [x] Check five path claims, including test commands and negative globs.
+- [x] Compare nine version claims with package and build settings.
+- [x] Check three renamed environment variables and one retired script.
+- [x] Check two Compose commands, two development settings and three
       workflow claims against the files they describe.
-- [ ] Rerun the 200 routine projects. Review new findings individually
-      and keep the five holdouts separate.
+- [x] [Rerun the 200 routine projects](VALIDATION.md#50-more-end-user-apps).
+      Review new findings individually and keep the five holdouts separate.
 
-- [ ] Test semantic review against API and permission claims in Maybe
-      and FreshRSS. Track files outside the default scan separately.
+### Remaining app cases
+
+- [ ] Evaluate the 25 borderline cases before adding framework-specific
+      parsers. Start with literal settings and CLI argument declarations.
+- [ ] Test semantic review on the other 51 misses. Start with API and
+      permission claims in Maybe and FreshRSS. Track files outside the
+      default scan separately.
 
 ### 33 static cases from the [independent review](benchmarks/audit.md)
 

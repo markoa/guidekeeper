@@ -2,70 +2,83 @@
 
 ## 50 more end-user apps
 
-We pinned [45 apps](benchmarks/products.txt) for comparison and kept
-[five separate](benchmarks/holdout/README.md). Three fresh reviewers
-split the apps between them and checked the docs against the code.
-We [saved their reviews](benchmarks/product-audit.md)
-in `bcff4a2` before running Guidekeeper. We used the offline checker from
-`92cc964` throughout. No app code or model checks ran.
+We pinned [45 apps](benchmarks/products.txt) and kept [five separate](benchmarks/holdout/README.md).
+Three fresh reviewers split the apps between them and checked the docs
+against the code. We saved their [reviews](benchmarks/product-audit.md)
+in `bcff4a2` before scanning. We compared the offline checker at
+`8872098` and `f48aa4b`. The reviewers sampled longer manuals.
+The results measure this sample, which we also used to develop the checks.
 
-### What we missed
+### What we caught
 
-The reviewers found **195 discrepancies in 41 apps**. Guidekeeper
-matched four of the 105 in files it scanned. All four were missing
-files, three in Discourse and one in Spotube.
+The reviewers found 195 discrepancies in 41 apps. Of the 105 in files
+scanned by default, the offline checker caught **29, up from four**.
+All [25 selected cases](benchmarks/product-static.txt) now have a test
+for the location, rule and evidence. No app code or model checks ran.
 
-| Claim | Matched | Missed in scanned files | Outside the default scan |
-| --- | ---: | ---: | ---: |
-| Settings, versions and defaults | 0 | 38 | 15 |
-| App and API behavior | 0 | 36 | 20 |
-| Commands and build steps | 0 | 22 | 27 |
-| Paths and links | 4 | 5 | 28 |
-| **Total** | **4** | **101** | **90** |
+| Claim | Caught before | Caught now | Still missed | Outside the scan |
+| --- | ---: | ---: | ---: | ---: |
+| Settings, versions and defaults | 0 | 15 | 23 | 15 |
+| App and API behavior | 0 | 0 | 36 | 20 |
+| Commands and build steps | 0 | 6 | 16 | 27 |
+| Paths and links | 4 | 8 | 1 | 28 |
+| **Total** | **4** | **29** | **76** | **90** |
 
-- [Koel](benchmarks/product-audit.md#koelkoel) suggests running
-  `pnpm run dev`. The script exists. All it does is print a warning to
-  use `composer dev` instead.
-- [Maybe](benchmarks/product-audit.md#maybe-financemaybe) says a chat
-  title is optional. The controller passes it to a model that requires it.
+- [Koel](benchmarks/product-audit.md#koelkoel) recommends `pnpm run dev`.
+  The script exists but only prints a removal notice. The checker also
+  catches the old PHP and Node minimums.
+- [Maybe](benchmarks/product-audit.md#maybe-financemaybe) recommends
+  `docker compose build`. Its example only lists prebuilt images. It
+  also tells users to restart a service called `app` that doesn't exist.
 - [Spotube](benchmarks/product-audit.md#krtirthospotube) lists stable and
-  nightly releases. The workflow also accepts beta. Guidekeeper caught
-  the wrong workflow filename one line above.
+  nightly releases. The workflow also accepts beta. The checker found
+  the stale job name and a missing variable in the linked workflow.
 - [Discourse](benchmarks/product-audit.md#discoursediscourse) links to
-  two missing `.gjs` files. The GitHub link check skips that extension.
-  A third link still works, but the list of official plugins lives in
-  a different file.
+  two missing `.gjs` files. Both are caught. A third link opens a real
+  file, but the list of official plugins lives elsewhere. That still
+  goes undetected, as does Maybe's claim that chat titles are optional.
+
+We count a match only when the report identifies the same problem at
+the reviewed location. Guidekeeper caught Uptime Kuma's old Node
+minimum in the README. The reviewer cited the contributor guide,
+where the same mistake went undetected.
 
 The default scan covered 653 files in 43 apps. Firefly III's `readme.md`
-and Fava's `README.rst` both fell outside it. We replayed 47 additional
-Markdown and MDX files in 29 apps, covering 89 of the 90 outside claims.
-That caught **five more** broken links in Standard Notes, Spree and
-Solidus. The remaining claim was in reStructuredText.
-
-We counted a match only when the report identified the same problem at
-the reviewed location. For example, Guidekeeper caught Uptime Kuma's
-old Node minimum in the README. The reviewer cited the contributor
-guide, where the same mistake went undetected. Reviewers sampled longer
-manuals, so these counts describe the sample.
+and Fava's `README.rst` fell outside it. Replaying 47 extra Markdown
+and MDX files in 29 apps covered 89 of the 90 outside claims. It caught
+five more broken links in Standard Notes, Spree and Solidus. The remaining
+claim was in reStructuredText. The replay now skips two placeholders in
+Uptime Kuma and resolves a Wallabag image under Hugo's `static/` directory.
 
 ### Reports on untouched apps
 
-We checked [all 152 reports](benchmarks/reports.txt) separately.
-**29 were real, 121 were false alarms and two were uncertain.** A single
-reviewed claim can produce several reports. The checker also found
-problems the reviewers missed.
+| [Individual reports](benchmarks/reports.txt) | Before | After |
+| --- | ---: | ---: |
+| Confirmed | 29 | 60 |
+| False alarms | 121 | 0 |
+| Unverified | 2 | 2 |
+| **Total** | **152** | **62** |
 
-| Source | False alarms | What happened |
-| --- | ---: | --- |
-| Maybe | 67 | 65 Cursor links point to existing files once the `mdc:` prefix is removed. Two are examples. |
-| Spree | 34 | 32 paths describe past or planned changes. Two name GitHub repos. |
-| wger | 8 | Sibling checkouts and optional local settings are absent from the clone. |
-| Six other apps | 12 | Examples, removed files, generated files and paths relative to another directory. |
+We kept all 29 confirmed findings. The 31 new reports cover the 25
+target claims, five more copies of Koel's retired script and a second
+`docker compose build` in Maybe. Two FreshRSS links still depend on
+how the site handles punctuation and accents. We didn't build the site.
 
-Skipping entire files would hide real errors. Nine of Maybe's `mdc:`
-links still point to missing targets, and three clickable links in
-Spree's plans are broken. Two FreshRSS fragments depend on how the
-docs site handles punctuation and accents. We didn't build the site.
+- **Maybe (67 false alarms).** Resolve Cursor's `mdc:` links from the
+  workspace root. That finds 65 existing files. Two other references
+  are examples. Nine genuinely broken links still fail.
+- **Spree (34).** Skip inline paths in versioned plans and names of
+  repositories to clone. Three broken Markdown links in the plans
+  still fail.
+- **wger (8).** Skip sibling checkouts and local settings marked as
+  ignored by Git.
+- **Six other apps (12).** Account for templates, generated paths,
+  historical instructions and abbreviated paths.
+
+Guidekeeper flags a missing environment variable only when it finds one
+close alternative in a literal Python, JavaScript or TypeScript lookup.
+It skips conflicting Gradle settings within a build, ambiguous Compose
+files and workflow inputs declared in multiple workflows.
 
 ### Planted changes and holdout
 
@@ -74,15 +87,17 @@ an npm script and renamed a real declaration. Full and `--diff` scans
 each caught **135 of 135** changes. All 225 unchanged references stayed
 quiet. Both scans suggested the new name in 43 apps. The previous 155
 projects passed again, including all 33 earlier static audit cases.
+Those suites still have nine known false alarms and nine unverified
+reports.
+
 Passing means the planted checks worked and the reports matched the
 recorded expectations. The independent review measures what those
 checks leave out.
 
-The opt-in holdout **failed in one of five apps**. Both scans caught
-all five moves, all five removed scripts and four renames. The runner
-exits nonzero on that miss. We kept this result and the original pins.
-The untouched scans produced 22 reports. We left them unclassified and
-kept the individual reviews out of the comparison and follow-up work.
+The [five holdouts](benchmarks/holdout/README.md) stayed out of this
+rerun. On the original baseline (`92cc964`), both scans caught all
+five moves, all five removed scripts and four renames. The 22 reports
+on untouched holdout checkouts remain unclassified.
 
 ## Real projects for every grammar
 
@@ -411,8 +426,9 @@ The benchmark pins the GitHub project, commit and default branch.
 It checks [individual reports](benchmarks/reports.txt) by file, line, rule
 and message. A missing confirmed or unverified report, a returning fixed
 false alarm or an unclassified finding fails the run. Known false alarms
-may disappear. The [33 audit cases](benchmarks/static.txt) are scored
-separately so that repeated reports count once.
+may disappear. The [33 earlier cases](benchmarks/static.txt) and
+[25 newer ones](benchmarks/product-static.txt) are scored separately
+so that repeated reports count once.
 
 To repeat the 45-app replay, use a disposable checkout at each
 [product pin](benchmarks/products.txt). Set `include` in `guidekeeper.toml`
