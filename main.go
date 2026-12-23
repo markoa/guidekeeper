@@ -81,7 +81,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 			review
 		}{issues, time.Since(start).Milliseconds(), result})
 	} else {
-		err = writeText(stdout, issues)
+		err = writeText(stdout, issues, opts.diff != "")
 		if *semantic {
 			fmt.Fprintf(stderr, "guidekeeper: checked %d paragraphs\n", result.Checked)
 			for _, reason := range slices.Sorted(maps.Keys(result.Omitted)) {
@@ -116,7 +116,7 @@ func display(s string) string {
 	}, s)
 }
 
-func writeText(w io.Writer, issues []issue) error {
+func writeText(w io.Writer, issues []issue, diff bool) error {
 	for _, i := range issues {
 		label := i.Code
 		if i.Severity == "advisory" {
@@ -137,6 +137,9 @@ func writeText(w io.Writer, issues []issue) error {
 	label := "issues"
 	if len(issues) == 1 {
 		label = "issue"
+	}
+	if diff {
+		label = "new " + label
 	}
 	_, err := fmt.Fprintf(w, "%d %s.\n", len(issues), label)
 	return err

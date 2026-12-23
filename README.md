@@ -64,9 +64,12 @@ guidekeeper --diff HEAD         # Uncommitted changes
 guidekeeper --diff origin/main  # The whole branch, including local changes
 ```
 
-Guidekeeper reports only new problems, even if you never touched the guide.
-It compares your working tree with the last commit your branch and the
-given ref have in common.
+With `--diff`, Guidekeeper compares your working tree with the last commit
+your branch and the given ref have in common. It catches new problems even
+if you never touched the guide.
+
+If all three issues in your repo already exist on `main`, `guidekeeper`
+reports `3 issues.` and `guidekeeper --diff origin/main` reports `0 new issues.`
 
 For pull requests, add these steps to a [GitHub Actions job](USAGE.md#github-actions).
 

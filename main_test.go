@@ -44,6 +44,32 @@ func TestBrokenPath(t *testing.T) {
 	}
 }
 
+func TestDiffSummary(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"AGENTS.md": "Read `./missing.md`.\nRead `./setup.md`.\nRead `./notes.md`.\n",
+		"setup.md":  "Setup",
+		"notes.md":  "Notes",
+	})
+	gitTest(t, dir, "init", "-qb", "main")
+	commit(t, dir)
+
+	check := func(want string, exit int, args ...string) {
+		t.Helper()
+		var out, stderr bytes.Buffer
+		code := run(append([]string{dir}, args...), &out, &stderr)
+		if code != exit || !bytes.HasSuffix(out.Bytes(), []byte(want+"\n")) {
+			t.Errorf("%v: want %q and exit %d, got exit %d, stdout %q, stderr %q", args, want, exit, code, &out, &stderr)
+		}
+	}
+	check("1 issue.", 1)
+	check("0 new issues.", 0, "--diff", "HEAD")
+	gitTest(t, dir, "rm", "setup.md")
+	check("1 new issue.", 1, "--diff", "HEAD")
+	gitTest(t, dir, "rm", "notes.md")
+	check("2 new issues.", 1, "--diff", "HEAD")
+	check("3 issues.", 1)
+}
+
 func TestPlainDirectory(t *testing.T) {
 	dir := t.TempDir()
 	args := []string{"--format", "json", dir}
