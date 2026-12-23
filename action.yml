@@ -1,5 +1,8 @@
 name: Guidekeeper
-description: Check agent instructions and docs against the repository
+description: Find outdated paths, commands and symbols in AGENTS.md, READMEs and docs
+branding:
+  icon: book-open
+  color: blue
 inputs:
   diff:
     description: Report new problems since the merge base with this ref
@@ -12,7 +15,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-go@v5
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
         go-version-file: ${{ github.action_path }}/go.mod
         cache: false
