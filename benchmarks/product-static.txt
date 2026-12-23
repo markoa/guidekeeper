@@ -1,0 +1,25 @@
+hedgedoc/hedgedoc docs/content/tutorials/setup.md:34 dead-env HD_SESSION_SECRET
+hedgedoc/hedgedoc docs/content/tutorials/setup.md:36 dead-env HD_DATABASE_PASS
+koel/koel docs/guide/getting-started.md:15 version-mismatch 8.3
+koel/koel docs/guide/getting-started.md:21 version-mismatch 22.18.0
+koel/koel AGENTS.md:24 retired-script dev
+maybe-finance/maybe docs/hosting/docker.md:157 compose-build compose.example.yml
+maybe-finance/maybe docs/hosting/docker.md:174 dead-service app
+discourse/discourse docs/developer-guides/docs/03-code-internals/05-run-test-suites.md:29 dead-path bookmark-test.gjs
+discourse/discourse docs/developer-guides/docs/03-code-internals/12-dmodal-api.md:144 dead-path d-modal.gjs
+discourse/discourse docs/developer-guides/docs/03-code-internals/23-app-events-triggers.md:1234 dead-path reviewable-refresh/note-form.gjs
+solidusio/solidus README.md:212 version-mismatch 3.2
+osmandapp/OsmAnd AGENTS.md:66 version-mismatch 36
+osmandapp/OsmAnd AGENTS.md:67 version-mismatch 2.1.20
+osmandapp/OsmAnd AGENTS.md:68 version-mismatch 8.10.1
+jellyfin/jellyfin README.md:63 version-mismatch net10.0
+jellyfin/jellyfin README.md:139 config-count devcontainer.json
+jellyfin/jellyfin README.md:147 dead-path Dev - Server Ffmpeg/install.ffmpeg.sh
+jellyfin/jellyfin README.md:171 dead-profile Jellyfin.Server (nowebcontent)
+KRTirtho/spotube README.md:63 dead-workflow-name COMPOSE_WEBVIEW_COMMIT
+KRTirtho/spotube AGENTS.md:23 version-mismatch 17
+KRTirtho/spotube AGENTS.md:124 version-mismatch 9.9.3
+KRTirtho/spotube AGENTS.md:128 unexpected-glob *Test*.kt
+KRTirtho/spotube AGENTS.md:131 workflow-choices beta
+KRTirtho/spotube AGENTS.md:132 dead-job prepare-deps
+benbusby/whoogle-search README.md:494 dead-env WHOOGLE_TOR_PASS

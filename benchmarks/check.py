@@ -95,10 +95,13 @@ def source(root):
             return name, candidates[0]
     raise ValueError("no simple declaration found")
 
+audit_cases = (benchmarks / "static.txt").read_text().splitlines()
+audit_cases += (benchmarks / "product-static.txt").read_text().splitlines()
+
 def verify_audit(project, findings):
     # Separate cases can share a line. Require a rule and evidence too.
     count = 0
-    for row in (benchmarks / "static.txt").read_text().splitlines():
+    for row in audit_cases:
         repo, location, code, evidence = row.split(maxsplit=3)
         if project != repo:
             continue
@@ -273,10 +276,11 @@ def run_suite(suite, pins):
         return len(passed) == len(pins)
     print(f"Existing findings: {counts['confirmed']} confirmed, "
           f"{counts['false']} false alarms, {counts['unverified']} unverified")
-    if suite == "apps":
+    if suite in ("apps", "products"):
+        expected = 33 if suite == "apps" else 25
         matches = sum(n for _, _, n in passed)
-        print(f"{matches}/33 static audit cases matched")
-        if matches != 33:
+        print(f"{matches}/{expected} static audit cases matched")
+        if matches != expected:
             return False
     return len(passed) == len(pins)
 
