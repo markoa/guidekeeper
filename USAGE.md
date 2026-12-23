@@ -100,7 +100,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: markoa/guidekeeper@v0.1.0
+      - uses: markoa/guidekeeper@v0.1.1
         with:
           diff: ${{ github.event.pull_request.base.sha }}
 ```
