@@ -32,7 +32,7 @@
 
 ### Real projects for every grammar
 
-- [ ] Pin a new open-source project for every grammar and several for
+- [x] Pin a new open-source project for every grammar and several for
       widely used languages.
 - [ ] Have fresh reviewers check guides and docs against each checkout
       before running Guidekeeper. Record the evidence and scope.
