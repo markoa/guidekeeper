@@ -72,6 +72,8 @@ func TestUsageErrors(t *testing.T) {
 	for _, args := range [][]string{
 		{filepath.Join(t.TempDir(), "missing")},
 		{"--root", "."},
+		{"--affected", "HEAD"},
+		{"--semantic"},
 		{".", "."},
 		{"--format", "json", ".", "."},
 		{"--format", "xml"},

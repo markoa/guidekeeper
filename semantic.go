@@ -43,12 +43,7 @@ func (c *checker) patch(file string) (string, error) {
 		}
 		return "New file: " + file + "\n+" + strings.ReplaceAll(string(data), "\n", "\n+"), nil
 	}
-	args := []string{"diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", "--unified=3", c.delta.base}
-	if c.delta.head != "" {
-		args = append(args, c.delta.head)
-	}
-	args = append(args, "--", file)
-	data, err := git(c.repo.gitDir, args...)
+	data, err := git(c.repo.gitDir, "diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", "--unified=3", c.delta.base, "--", file)
 	return string(data), err
 }
 

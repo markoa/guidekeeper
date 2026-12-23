@@ -79,13 +79,16 @@ func (r *repository) documents() (config, []string, error) {
 
 // Use Git's index and exclusions when possible. Ordinary directories and
 // installations without Git use the same scanner over a filesystem walk.
-func workingTree(dir string, visit func(*repository) error) error {
+func workingTree(dir string, requireGit bool, visit func(*repository) error) error {
 	gitDir := ""
 	if _, err := exec.LookPath("git"); err == nil {
 		if top, err := git(dir, "rev-parse", "--show-toplevel"); err == nil {
 			dir = strings.TrimRight(string(top), "\r\n")
 			gitDir = dir
 		}
+	}
+	if requireGit && gitDir == "" {
+		return errors.New("--diff requires Git and a repository")
 	}
 	root, err := os.OpenRoot(dir)
 	if err != nil {

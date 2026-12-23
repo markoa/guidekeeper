@@ -21,8 +21,7 @@ func revision(dir, ref string) (string, error) {
 	return strings.TrimSpace(string(data)), nil
 }
 
-// Read Git objects directly. Checkout filters, hooks, the index and the
-// developer's working files have no part in either side of a PR scan.
+// Read the merge base directly from Git without checking out its files.
 func snapshot(dir, rev string, visit func(*repository) error) error {
 	listing, err := git(dir, "ls-tree", "-rz", rev)
 	if err != nil {

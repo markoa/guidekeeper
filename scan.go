@@ -17,10 +17,9 @@ type issue struct {
 }
 
 type options struct {
-	review   *review
-	affected string
-	broad    bool
-	diff     string
+	review *review
+	broad  bool
+	diff   string
 }
 type checker struct {
 	baseDirs map[string]bool
@@ -51,20 +50,14 @@ func scan(dir string) ([]issue, error) {
 }
 
 func inspect(dir string, opts options) ([]issue, error) {
-	if opts.diff != "" {
-		return compare(dir, opts)
-	}
 	var issues []issue
-	err := workingTree(dir, func(r *repository) error {
+	err := workingTree(dir, opts.diff != "", func(r *repository) error {
 		c := checker{repo: r, options: opts, issues: []issue{}}
-		if opts.affected != "" {
-			delta, err := workingChanges(r, opts.affected)
-			if err != nil {
+		if opts.diff != "" {
+			if err := c.checkDiff(); err != nil {
 				return err
 			}
-			c.delta = delta
-		}
-		if err := c.check(); err != nil {
+		} else if err := c.check(); err != nil {
 			return err
 		}
 		c.finishReview()
@@ -81,11 +74,6 @@ func (c *checker) check() error {
 		return err
 	}
 	c.cfg = cfg
-	if (c.broad || c.review != nil) && c.delta != nil {
-		if err := c.delta.indexChanged(c.repo); err != nil {
-			return err
-		}
-	}
 	if c.broad {
 		if err := c.indexSymbols(); err != nil {
 			return err
@@ -106,12 +94,8 @@ func (c *checker) check() error {
 			if c.delta != nil {
 				c.linked = map[string]bool{}
 			}
-			start := len(c.issues)
 			if err := c.checkPath(rule.pattern, "glob"); err != nil {
 				return err
-			}
-			if c.affected != "" && !c.delta.files[c.doc] && len(c.linked) == 0 {
-				c.issues = c.issues[:start]
 			}
 		}
 		for _, b := range blocks {

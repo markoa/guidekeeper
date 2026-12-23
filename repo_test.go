@@ -29,7 +29,7 @@ func TestDocuments(t *testing.T) {
 	})
 	check := func(want ...string) {
 		t.Helper()
-		err := workingTree(dir, func(r *repository) error {
+		err := workingTree(dir, false, func(r *repository) error {
 			_, got, err := r.documents()
 			if !slices.Equal(got, want) {
 				t.Errorf("got %v, want %v", got, want)

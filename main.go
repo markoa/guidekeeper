@@ -26,9 +26,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		flags.PrintDefaults()
 	}
 	var opts options
-	semantic := flags.Bool("semantic", false, "send linked paragraphs and diffs to OpenAI (requires --diff or --affected)")
-	flags.StringVar(&opts.affected, "affected", "", "check working-tree references affected since REF")
-	flags.StringVar(&opts.diff, "diff", "", "report new issues from the merge base of REF to HEAD")
+	semantic := flags.Bool("semantic", false, "send linked paragraphs and diffs to OpenAI (requires --diff)")
+	flags.StringVar(&opts.diff, "diff", "", "compare the working tree with the merge base of HEAD and `REF`")
 	flags.BoolVar(&opts.broad, "broad", false, "also check ambiguous paths, commands and unqualified symbols")
 	version := flags.Bool("version", false, "print the build version")
 	format := flags.String("format", "text", "output format (text or json)")
@@ -53,7 +52,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if flags.NArg() == 1 {
 		dir = flags.Arg(0)
 	}
-	if (opts.affected != "" && opts.diff != "") || (*format != "text" && *format != "json") {
+	if *format != "text" && *format != "json" {
 		flags.Usage()
 		return 2
 	}
@@ -68,8 +67,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	result := review{Omitted: map[string]int{}}
 	if *semantic {
-		if opts.diff == "" && opts.affected == "" {
-			fmt.Fprintln(stderr, "guidekeeper: --semantic requires --diff or --affected")
+		if opts.diff == "" {
+			fmt.Fprintln(stderr, "guidekeeper: --semantic requires --diff")
 			return 2
 		}
 		result.request = requestReview

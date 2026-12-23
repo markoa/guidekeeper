@@ -65,14 +65,14 @@ func TestPullRequest(t *testing.T) {
 	writeFile(t, filepath.Join(dir, "src/app.py"), "def changed(): pass\n")
 	writeFile(t, filepath.Join(dir, "package.json"), "{}")
 	commit(t, dir)
-	writeFile(t, filepath.Join(dir, "AGENTS.md"), "uncommitted")
 	opts := options{diff: "main"}
 	got, err := inspect(dir, opts)
 	if err != nil || len(got) != 3 || got[0].Hint == "" || got[1].Code != "dead-symbol" || got[2].Code != "dead-command" {
 		t.Fatalf("%+v %v", got, err)
 	}
 	writeFile(t, filepath.Join(dir, "AGENTS.md"), "# More\n\nRead `./already.md`.\nRead `./new.md`.")
-	commit(t, dir)
+	// The unstaged guide fixes the branch's three new issues. Moving the
+	// existing broken reference down two lines must not reintroduce it.
 	got, err = inspect(dir, opts)
 	if err != nil || len(got) != 0 {
 		t.Fatalf("%+v %v", got, err)
@@ -82,16 +82,16 @@ func TestPullRequest(t *testing.T) {
 	}
 }
 
-func TestAffectedWorkingTree(t *testing.T) {
+func TestDiffWorkingTree(t *testing.T) {
 	dir := fixture(t, map[string]string{
-		"AGENTS.md": "Read `./old.md`.\n\n`run()` is defined in `./app.py`.\n\nSee `./app.py:2`.\n",
+		"AGENTS.md": "Read `./old.md`.\n\n`run()` is defined in `./app.py`.\n\nSee `./app.py:2`.\nSee `./app.py:9`.\n",
 		"app.py":    "def run():\n    pass\n",
 	})
 	gitTest(t, dir, "init", "-qb", "main")
 	commit(t, dir)
 	writeFile(t, filepath.Join(dir, "app.py"), "def replacement(): pass\n")
-	issues, err := inspect(dir, options{affected: "HEAD"})
-	if err != nil || len(issues) != 2 || issues[0].Code != "dead-symbol" || issues[1].Code != "dead-location" {
+	issues, err := inspect(dir, options{diff: "HEAD"})
+	if err != nil || len(issues) != 2 || issues[0].Code != "dead-symbol" || issues[1].Code != "dead-location" || issues[1].Line != 5 {
 		t.Fatalf("%+v %v", issues, err)
 	}
 }
@@ -109,5 +109,47 @@ func TestPullRequestDeletesWholeDirectory(t *testing.T) {
 	issues, err := inspect(dir, options{diff: base})
 	if err != nil || len(issues) != 2 || issues[0].Code != "dead-path" || issues[1].Code != "dead-location" {
 		t.Fatalf("%+v %v", issues, err)
+	}
+}
+
+func TestDiffIncludesStagedAndUntrackedFiles(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"AGENTS.md": "Read `./staged.md`.\nRead `./unstaged.md`.\n",
+		"staged.md": "hello", "unstaged.md": "world",
+		".gitignore": "ignored/\n",
+	})
+	gitTest(t, dir, "init", "-qb", "main")
+	commit(t, dir)
+	gitTest(t, dir, "rm", "staged.md")
+	if err := os.Remove(filepath.Join(dir, "unstaged.md")); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(dir, "CLAUDE.md"), "Read `./new.md`.")
+	if err := os.Mkdir(filepath.Join(dir, "ignored"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(dir, "ignored/AGENTS.md"), "Read `./ignored.md`.")
+	before := gitTest(t, dir, "status", "--porcelain")
+	got, err := inspect(dir, options{diff: "HEAD"})
+	if err != nil || len(got) != 3 || got[0].Line != 1 || got[1].Line != 2 || got[2].Path != "CLAUDE.md" {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if gitTest(t, dir, "status", "--porcelain") != before {
+		t.Fatal("diff modified the checkout")
+	}
+	// A file restored on disk resolves the reference even if its deletion is staged.
+	for _, name := range []string{"staged.md", "unstaged.md", "new.md"} {
+		writeFile(t, filepath.Join(dir, name), "restored")
+	}
+	got, err = inspect(dir, options{diff: "HEAD"})
+	if err != nil || len(got) != 0 {
+		t.Fatalf("%+v %v", got, err)
+	}
+}
+
+func TestDiffRequiresGit(t *testing.T) {
+	t.Setenv("PATH", "")
+	if _, err := inspect(t.TempDir(), options{diff: "HEAD"}); err == nil || !strings.Contains(err.Error(), "requires Git") {
+		t.Fatalf("expected a Git error, got %v", err)
 	}
 }

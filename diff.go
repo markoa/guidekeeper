@@ -6,28 +6,20 @@ import (
 	"strings"
 )
 
-func compare(dir string, opts options) ([]issue, error) {
-	root, err := git(dir, "rev-parse", "--show-toplevel")
+func (c *checker) checkDiff() error {
+	dir := c.repo.gitDir
+	ref, err := revision(dir, c.diff)
 	if err != nil {
-		return nil, fmt.Errorf("--diff requires Git and a repository: %w", err)
+		return err
 	}
-	dir = strings.TrimRight(string(root), "\r\n")
-	ref, err := revision(dir, opts.diff)
+	common, err := git(dir, "merge-base", ref, "HEAD")
 	if err != nil {
-		return nil, err
-	}
-	head, err := revision(dir, "HEAD")
-	if err != nil {
-		return nil, err
-	}
-	common, err := git(dir, "merge-base", ref, head)
-	if err != nil {
-		return nil, fmt.Errorf("cannot find a merge base with %q (check checkout depth): %w", opts.diff, err)
+		return fmt.Errorf("cannot find a merge base with %q (check checkout depth): %w", c.diff, err)
 	}
 	base := strings.TrimSpace(string(common))
-	data, err := git(dir, "diff", "--no-ext-diff", "--no-textconv", "--name-status", "-z", "-M", base, head, "--")
+	data, err := git(dir, "diff", "--no-ext-diff", "--no-textconv", "--name-status", "-z", "-M", base, "--")
 	if err != nil {
-		return nil, err
+		return err
 	}
 	renamed := map[string]string{}
 	diff := changes(data)
@@ -36,40 +28,35 @@ func compare(dir string, opts options) ([]issue, error) {
 			renamed[ch.old] = ch.name
 		}
 	}
-
-	var previous []issue
-	var baseDirs map[string]bool
-	err = snapshot(dir, base, func(r *repository) error {
-		c := checker{repo: r, options: opts}
-		c.review = nil
-		if err := c.check(); err != nil {
+	if c.review != nil {
+		c.delta, err = workingChanges(c.repo, base, diff)
+		if err != nil {
 			return err
 		}
-		previous = c.issues
-		baseDirs = r.dirs
+	}
+
+	var previous []issue
+	err = snapshot(dir, base, func(r *repository) error {
+		before := checker{repo: r, options: options{broad: c.broad}}
+		if err := before.check(); err != nil {
+			return err
+		}
+		previous = before.issues
+		// Keep recognizing paths like src/app.go if the last file in src moved.
+		c.baseDirs = r.dirs
+		if c.delta != nil {
+			return c.delta.indexChanged(r)
+		}
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("base %s: %w", base, err)
+		return fmt.Errorf("base %s: %w", base, err)
 	}
-	result := []issue{}
-	err = snapshot(dir, head, func(r *repository) error {
-		// Removing the last file in a directory must not make a reference
-		// like src/app.go look like a package import.
-		c := checker{repo: r, options: opts, issues: []issue{}, baseDirs: baseDirs}
-		if opts.review != nil {
-			c.delta = changedFiles(base, head, diff)
-		}
-		if err := c.check(); err != nil {
-			return err
-		}
-		c.issues = newIssues(previous, c.issues, renamed)
-		c.finishReview()
-		result = c.issues
-		r.renameHints(result, c.missing)
-		return nil
-	})
-	return result, err
+	if err := c.check(); err != nil {
+		return err
+	}
+	c.issues = newIssues(previous, c.issues, renamed)
+	return nil
 }
 
 // Compare counts so moving a paragraph stays quiet but adding another

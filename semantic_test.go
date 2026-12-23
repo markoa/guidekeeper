@@ -35,7 +35,7 @@ func TestReviewEvidence(t *testing.T) {
 	check.request = func(evidence, string, string) ([]verdict, error) {
 		return []verdict{{"AGENTS.md:3", "Not submitted."}}, nil
 	}
-	issues, err = inspect(dir, options{affected: base, review: check})
+	issues, err = inspect(dir, options{diff: base, review: check})
 	if err != nil || check.Error == nil || len(issues) != 1 {
 		t.Fatalf("%v %+v %+v", err, check, issues)
 	}
@@ -43,12 +43,13 @@ func TestReviewEvidence(t *testing.T) {
 
 func TestReviewFailurePreservesStaticIssues(t *testing.T) {
 	t.Setenv("OPENAI_API_KEY", "")
-	dir := fixture(t, map[string]string{"AGENTS.md": "Read `./new.py` and `./missing.py`.\n"})
+	dir := fixture(t, map[string]string{"AGENTS.md": "Read `./new.py` and `./missing.py`.\n", "missing.py": "x=1"})
 	gitTest(t, dir, "init", "-qb", "main")
 	commit(t, dir)
+	gitTest(t, dir, "rm", "missing.py")
 	writeFile(t, filepath.Join(dir, "new.py"), "x=1")
 	var out, stderr bytes.Buffer
-	code := run([]string{dir, "--affected", "HEAD", "--semantic", "--format", "json"}, &out, &stderr)
+	code := run([]string{dir, "--diff", "HEAD", "--semantic", "--format", "json"}, &out, &stderr)
 	var result struct {
 		Issues []issue
 		review
@@ -67,5 +68,29 @@ func TestDecodeReview(t *testing.T) {
 		if _, err := decodeReview(strings.NewReader(bad)); err == nil {
 			t.Error("accepted", bad)
 		}
+	}
+}
+
+func TestSemanticDiffUsesWorkingFiles(t *testing.T) {
+	t.Setenv("OPENAI_API_KEY", "fixture")
+	dir := fixture(t, map[string]string{
+		"AGENTS.md": "See `./a.py` and `./b.py`.", "a.py": "x=1\n",
+	})
+	gitTest(t, dir, "init", "-qb", "main")
+	commit(t, dir)
+	writeFile(t, filepath.Join(dir, "a.py"), "x=2\n")
+	gitTest(t, dir, "add", "a.py")
+	writeFile(t, filepath.Join(dir, "a.py"), "x=3\n")
+	writeFile(t, filepath.Join(dir, "b.py"), "y=4\n")
+	writeFile(t, filepath.Join(dir, "private.py"), "unrelated")
+	check := &review{Omitted: map[string]int{}, request: func(p evidence, model, key string) ([]verdict, error) {
+		if len(p.Diffs) != 2 || !strings.Contains(p.Diffs["a.py"], "+x=3") || !strings.Contains(p.Diffs["b.py"], "+y=4") {
+			t.Fatalf("unexpected evidence: %+v", p)
+		}
+		return nil, nil
+	}}
+	got, err := inspect(dir, options{diff: "HEAD", review: check})
+	if err != nil || len(got) != 0 || check.Checked != 1 || check.Error != nil {
+		t.Fatalf("%v %+v %+v", err, check, got)
 	}
 }
