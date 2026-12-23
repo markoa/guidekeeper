@@ -32,12 +32,12 @@ func localFile(p string) bool {
 	return slices.Contains(extensions, strings.TrimPrefix(strings.ToLower(path.Ext(p)), "."))
 }
 
-func (r *repository) explicit(t token) bool {
+func (c *checker) explicit(t token) bool {
 	if strings.HasPrefix(t.value, "./") || strings.HasPrefix(t.value, "../") {
 		return true
 	}
 	first, rest, _ := strings.Cut(t.value, "/")
-	return rest != "" && r.dirs[first] && !strings.Contains(strings.TrimLeft(first, "."), ".") && !strings.HasPrefix(first, "@") && !packageName.MatchString(t.before)
+	return rest != "" && (c.repo.dirs[first] || c.baseDirs[first]) && !strings.Contains(strings.TrimLeft(first, "."), ".") && !strings.HasPrefix(first, "@") && !packageName.MatchString(t.before)
 }
 
 func candidates(doc, p, source string) []string {
@@ -119,6 +119,7 @@ func (c *checker) checkPath(p, source string) error {
 		}
 		if data != nil && !bytes.Contains(data, []byte{0}) && !inBounds(data, loc) {
 			c.report("dead-location", "location in "+files[0]+" is outside its line or column bounds")
+			c.issues[len(c.issues)-1].location = loc[0]
 		}
 	}
 	if valid || len(files) > 0 {

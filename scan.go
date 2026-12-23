@@ -13,6 +13,7 @@ type issue struct {
 	Message  string `json:"message"`
 	Hint     string `json:"hint"`
 	Severity string `json:"severity"`
+	location string // Distinguish invalid ranges on the same target in PR comparisons.
 }
 
 type options struct {
@@ -22,6 +23,7 @@ type options struct {
 	diff     string
 }
 type checker struct {
+	baseDirs map[string]bool
 	delta    *changeSet
 	selected []passage
 	linked   map[string]bool
@@ -165,14 +167,14 @@ func (c *checker) checkLine(line string, shell bool) error {
 			if c.broad || c.review != nil {
 				c.checkGlobal(t)
 			}
-			if strict && (c.repo.explicit(t) || c.broad && looksLikePath(t.value)) {
+			if strict && (c.explicit(t) || c.broad && looksLikePath(t.value)) {
 				if err := c.checkPath(strings.TrimPrefix(t.value, "@"), "inline"); err != nil {
 					return err
 				}
 			} else if c.review != nil && looksLikePath(t.value) {
 				names := candidates(c.doc, t.value, "inline")
 				for _, file := range names {
-					if c.repo.explicit(t) || c.repo.files[file] {
+					if c.explicit(t) || c.repo.files[file] {
 						c.linkChanges([]string{file}, strings.ContainsAny(file, "*?["))
 					}
 				}

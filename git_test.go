@@ -95,3 +95,19 @@ func TestAffectedWorkingTree(t *testing.T) {
 		t.Fatalf("%+v %v", issues, err)
 	}
 }
+
+func TestPullRequestDeletesWholeDirectory(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"AGENTS.md":  "Read `src/app.go`.\nSee `./notes.md:10`.\n",
+		"src/app.go": "package app\n", "notes.md": "short\n",
+	})
+	gitTest(t, dir, "init", "-qb", "main")
+	base := commit(t, dir)
+	gitTest(t, dir, "mv", "src", "lib")
+	writeFile(t, filepath.Join(dir, "AGENTS.md"), "Read `src/app.go`.\nSee `./notes.md:20`.\n")
+	commit(t, dir)
+	issues, err := inspect(dir, options{diff: base})
+	if err != nil || len(issues) != 2 || issues[0].Code != "dead-path" || issues[1].Code != "dead-location" {
+		t.Fatalf("%+v %v", issues, err)
+	}
+}

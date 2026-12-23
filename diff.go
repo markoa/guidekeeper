@@ -38,6 +38,7 @@ func compare(dir string, opts options) ([]issue, error) {
 	}
 
 	var previous []issue
+	var baseDirs map[string]bool
 	err = snapshot(dir, base, func(r *repository) error {
 		c := checker{repo: r, options: opts}
 		c.review = nil
@@ -45,6 +46,7 @@ func compare(dir string, opts options) ([]issue, error) {
 			return err
 		}
 		previous = c.issues
+		baseDirs = r.dirs
 		return nil
 	})
 	if err != nil {
@@ -52,7 +54,9 @@ func compare(dir string, opts options) ([]issue, error) {
 	}
 	result := []issue{}
 	err = snapshot(dir, head, func(r *repository) error {
-		c := checker{repo: r, options: opts, issues: []issue{}}
+		// Removing the last file in a directory must not make a reference
+		// like src/app.go look like a package import.
+		c := checker{repo: r, options: opts, issues: []issue{}, baseDirs: baseDirs}
 		if opts.review != nil {
 			c.delta = changedFiles(base, head, diff)
 		}
