@@ -19,6 +19,17 @@
 - [x] Add opt-in semantic checks for passages linked to a change.
 - [x] Run the README examples and record what was tested and what was missed.
 
+## Language coverage
+
+- [ ] Enable the 71 grammars with definition queries that pass the
+      dependency's license filter. Exclude jq and Nim from the 73 candidates.
+- [ ] Check definitions and rename suggestions in guides and PRs.
+      Skip ambiguous or incomplete parses.
+- [ ] Test each grammar with a real declaration and a missing name.
+- [ ] Strip debug info from distribution builds and verify the embedded
+      grammar set, including the GitHub Action.
+- [ ] Rerun the 48 pinned projects and compare results with the baseline.
+
 ## App benchmarks
 
 - [x] Add 20 apps and [review existing findings](VALIDATION.md#findings-in-the-untouched-apps).
