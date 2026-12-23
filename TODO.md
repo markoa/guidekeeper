@@ -61,7 +61,7 @@
 
 ### 50 more end-user applications
 
-- [ ] Pin 45 apps for comparison and five for a separate holdout. Cover
+- [x] Pin 45 apps for comparison and five for a separate holdout. Cover
       desktop, mobile, web, finance, commerce, collaboration and games.
 - [ ] Have fresh reviewers trace claims to the pinned source before
       scanning. Check app behavior as well as setup and contributor docs.
