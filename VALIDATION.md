@@ -1,5 +1,76 @@
 # Validating Guidekeeper
 
+## Real projects for every grammar
+
+The [language suite](benchmarks/languages.txt) pins 107 projects across
+71 grammars. Eighteen grammars have three projects each. The other 53
+have one. Each row lists the grammar, GitHub repository, commit, branch,
+declaration, line number and source path. Some declarations come from
+the project's examples or tests.
+
+### What the reviewers found
+
+Three fresh reviewers checked all 107 projects before the first scan.
+The [blind review](benchmarks/language-audit.md) lists what they checked
+and links each discrepancy to the pinned revision. They found 149 distinct
+problems across 66 projects. Of those, 54 were in files outside the
+default scan, including contributor guides and reStructuredText manuals.
+
+| In the 95 cases in default files | Before | After |
+| --- | ---: | ---: |
+| Matched | 7 | 12 |
+| Missed | 88 | 83 |
+
+The five new matches were two moved Swift files in Kingfisher, a stale
+locale guide in date-fns, a missing GraphQL example directory and a
+removed ESLint config in Apex Recipes. One of the 12 matches points to a
+private diagram we couldn't verify outside Modular's public checkout.
+
+Most misses need more context than an explicit file reference. NVM
+lists four functions that don't exist without naming their source file.
+Two others exist but do something different. In Cowboy, figuring out
+whether `make proper` works requires following an include and evaluating
+a condition. We didn't run project code or use `--semantic`.
+
+### What Guidekeeper reported
+
+The untouched scans went from **521 reports to 53**. Of the original
+reports, 473 disappeared and 48 remain. Five new reports matched the
+review. One claim can produce multiple reports. For example, sqlc links
+two missing files on one line.
+
+- **45 confirmed** by checking the target or heading in the checkout.
+- **7 unverified** references to private docs in Modular.
+- **1 false alarm** for an internal index in Modular's public export.
+
+Escaped underscores in Terraform links accounted for 361 false alarms.
+Other fixes cover generated doc pages, package-relative paths, Make
+variables and paths used as link labels. The [pinned diagnostics](benchmarks/reports.txt)
+also catch reports the reviewers missed. This is a regression suite.
+The fixes were developed on these same projects.
+
+### Renaming real declarations
+
+For each project, the runner adds a guide that names the declaration and
+its file. It checks the guide, renames the identifier throughout that one
+file and leaves the guide untouched. Full and `--diff` scans must both
+report the stale name and accept the unchanged path. The test doesn't
+compile the mutated project.
+
+The first run passed 87 cases. Four failures came from the test changing
+a class name while leaving constructors under the old name. The other 16
+exposed gaps in the checker, including paths with spaces, Kotlin classes
+without bodies and syntax the grammars only partly recognize.
+
+After the fixes, **107 of 107** renames were caught in both modes.
+All valid references passed. Guidekeeper suggested 106 correct names
+and no wrong ones. In p-limit, both `limitFunction2` and
+`limitedFunction` were close enough that it withheld the suggestion.
+
+The [original 48 projects](#planted-breaks-in-48-projects) passed again.
+All 92 prior diagnostics were unchanged. Across both sets we checked 155
+distinct repositories at `b50f27c` with the default offline checker.
+
 ## Language coverage
 
 The [language tests](languages_test.go) cover 71 grammars with 88 small
@@ -7,11 +78,6 @@ source files. Each guide names one real declaration and one missing name.
 A second test renames each declaration in the source alone. `--diff`
 reported all 88 changes and suggested the new names. These examples test
 simple renames. They don't cover every kind of declaration.
-
-We ran the [48-project benchmark](#planted-breaks-in-48-projects) again
-at `e54dade`. All 92 reports from `8a65676` matched, including 82 confirmed
-reports, eight false alarms and two unverified links. The results for
-planted changes and unchanged references also stayed the same.
 
 Of the 73 grammars with definition queries in gotreesitter v0.59.0, the
 [license audit](https://github.com/odvcencio/gotreesitter/blob/v0.59.0/docs/licensing.md)
@@ -251,7 +317,8 @@ python3 benchmarks/grammars.py ./guidekeeper
 python3 benchmarks/check.py ./guidekeeper
 ```
 
-To run just one suite, add `--suite apps` or `--suite tools` to the last command.
+To run one suite, add `--suite languages`, `--suite apps` or `--suite tools`
+to the last command.
 
 The benchmark pins the GitHub project, commit and default branch.
 It checks [individual reports](benchmarks/reports.txt) by file, line, rule

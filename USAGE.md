@@ -39,8 +39,10 @@ each grammar. Support varies by syntax. For example, a guide can say
 “`Accounts.create_user/1` is defined in `lib/accounts.ex`.” Guidekeeper
 looks for `create_user` in that file. It doesn't check the module or arity.
 
-Guidekeeper skips declaration checks when parsing fails or it can’t tell
-Objective-C from MATLAB in a `.m` file.
+If the parser recovers only part of a file, Guidekeeper reports a rename
+only when it finds one close replacement and the old name is absent even
+as text. It skips files it can't parse and ambiguous `.m` files that could
+be Objective-C or MATLAB.
 Path and link checks still run. Command checks depend on the build tool.
 
 ## Building from source

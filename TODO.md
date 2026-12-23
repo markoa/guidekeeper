@@ -24,7 +24,7 @@
 - [x] Enable the 71 grammars with definition queries that pass the
       dependency's license filter. Exclude jq and Nim from the 73 candidates.
 - [x] Check definitions and rename suggestions in guides and PRs.
-      Skip ambiguous or incomplete parses.
+      Skip ambiguous files. Require stronger evidence for partial parses.
 - [x] Test each grammar with a real declaration and a missing name.
 - [x] Strip debug info from distribution builds and verify the embedded
       grammar set, including the GitHub Action.
@@ -36,11 +36,22 @@
       widely used languages.
 - [x] Have fresh reviewers check guides and docs against each checkout
       before running Guidekeeper. Record the evidence and scope.
-- [ ] Compare the untouched scans with the independent review. Separate
+- [x] Compare the untouched scans with the independent review. Separate
       real misses, false alarms and files outside the default scan.
-- [ ] Rename real declarations and check valid references, new errors and
+- [x] Rename real declarations and check valid references, new errors and
       rename hints in full and PR scans.
-- [ ] Investigate failures, add regression tests and rerun the suites.
+- [x] Investigate failures, add regression tests and [rerun all 155 projects](VALIDATION.md#real-projects-for-every-grammar).
+
+### Follow up on the [blind review](benchmarks/language-audit.md)
+
+- [ ] Check inventories of shell functions against a named script. NVM
+      lists four missing functions and misstates what two others do.
+- [ ] Check build targets behind local Make includes and Bazel labels.
+      Cover Cowboy and Modular without running their build tools.
+- [ ] Test whether the semantic checker can spot behavior changes in
+      examples such as Beehave’s traversal order and cJSON’s number limit.
+- [ ] Distinguish an intentionally private index from a broken link in
+      Modular's exported guides. Recheck the seven uncertain reports.
 
 ## App benchmarks
 
