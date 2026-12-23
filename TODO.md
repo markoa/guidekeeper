@@ -17,10 +17,11 @@
       the pinned pyflow, Operately, and SuperPlane revisions.
 - [x] Compare the merge base with HEAD. Catch code-only breaks and leave
       existing problems out of the report.
+- [x] Support broad scans and working-tree comparisons.
+- [x] Add opt-in semantic checks for passages linked to a change.
 - [ ] Run the README examples and record what was tested and what was missed.
 
 ## Later
 
 - [ ] Test native builds on Linux, macOS, and Windows, on amd64 and arm64.
 - [ ] Package releases with checksums and offer a pinned GitHub Action.
-- [ ] Add opt-in semantic checks for passages linked to a change.

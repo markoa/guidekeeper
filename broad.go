@@ -44,12 +44,15 @@ func (c *checker) checkGlobal(t token) {
 		return
 	}
 	name := match[1]
+	if c.scoped[name] || slices.Contains(c.cfg.IgnoreSymbols, name) {
+		return
+	}
 	if c.delta != nil {
 		for _, file := range c.delta.symbols[name] {
 			c.linked[file] = true
 		}
 	}
-	if c.scoped[name] || c.global[name] != "" || slices.Contains(c.cfg.IgnoreSymbols, name) {
+	if !c.broad || c.global[name] != "" {
 		return
 	}
 	c.report("dead-symbol", name+" not found")

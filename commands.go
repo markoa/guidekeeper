@@ -35,9 +35,12 @@ func (r *repository) manifest(doc, runner string) string {
 
 func (c *checker) command(value string) error {
 	value = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(value), "$ "))
-	for _, target := range pytestTargets(value) {
-		if err := c.checkPath(target, "pytest"); err != nil {
-			return err
+	strict := c.broad || agentGuide(c.doc)
+	if strict {
+		for _, target := range pytestTargets(value) {
+			if err := c.checkPath(target, "pytest"); err != nil {
+				return err
+			}
 		}
 	}
 	m := commandPattern.FindStringSubmatch(value)
@@ -66,6 +69,9 @@ func (c *checker) command(value string) error {
 		return nil
 	}
 	c.linkChanges([]string{file}, false)
+	if !strict {
+		return nil
+	}
 	if _, ok := c.scripts[file]; !ok {
 		data, err := c.repo.read(file)
 		if err != nil {

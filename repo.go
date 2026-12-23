@@ -22,8 +22,9 @@ const maxFile = 2_000_000
 var defaults = []string{"**/AGENTS.md", "**/CLAUDE.md", "**/COPILOT_INSTRUCTIONS.md", "**/.github/copilot-instructions.md", "**/.cursor/rules/**", "README.md", "docs/**/*.md"}
 
 type config struct {
-	Include       []string `toml:"include"`
-	IgnoreSymbols []string `toml:"ignore_symbols"`
+	Semantic      semanticConfig `toml:"semantic"`
+	Include       []string       `toml:"include"`
+	IgnoreSymbols []string       `toml:"ignore_symbols"`
 }
 
 type repository struct {
@@ -45,7 +46,7 @@ func (r *repository) add(name string) {
 }
 
 func (r *repository) documents() (config, []string, error) {
-	cfg := config{Include: slices.Clone(defaults)}
+	cfg := config{Include: slices.Clone(defaults), Semantic: semanticConfig{Provider: "openai", Model: "gpt-5-mini", Limit: 15}}
 	if r.files["guidekeeper.toml"] {
 		data, err := r.read("guidekeeper.toml")
 		if err != nil {

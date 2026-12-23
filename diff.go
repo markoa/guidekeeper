@@ -30,7 +30,8 @@ func compare(dir string, opts options) ([]issue, error) {
 		return nil, err
 	}
 	renamed := map[string]string{}
-	for _, ch := range changes(data) {
+	diff := changes(data)
+	for _, ch := range diff {
 		if ch.status == "R" {
 			renamed[ch.old] = ch.name
 		}
@@ -39,6 +40,7 @@ func compare(dir string, opts options) ([]issue, error) {
 	var previous []issue
 	err = snapshot(dir, base, func(r *repository) error {
 		c := checker{repo: r, options: opts}
+		c.review = nil
 		if err := c.check(); err != nil {
 			return err
 		}
@@ -51,10 +53,15 @@ func compare(dir string, opts options) ([]issue, error) {
 	result := []issue{}
 	err = snapshot(dir, head, func(r *repository) error {
 		c := checker{repo: r, options: opts, issues: []issue{}}
+		if opts.review != nil {
+			c.delta = changedFiles(base, head, diff)
+		}
 		if err := c.check(); err != nil {
 			return err
 		}
-		result = newIssues(previous, c.issues, renamed)
+		c.issues = newIssues(previous, c.issues, renamed)
+		c.finishReview()
+		result = c.issues
 		r.renameHints(result, c.missing)
 		return nil
 	})

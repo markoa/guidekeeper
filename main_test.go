@@ -51,7 +51,7 @@ func TestPlainDirectory(t *testing.T) {
 	checkClean := func() {
 		t.Helper()
 		out.Reset()
-		if code := run(args, &out, &stderr); code != 0 || out.String() != "{\"issues\":[]}\n" {
+		if code := run(args, &out, &stderr); code != 0 || !bytes.Contains(out.Bytes(), []byte(`"issues":[]`)) {
 			t.Fatalf("exit %d, stdout %q, stderr %q", code, &out, &stderr)
 		}
 	}

@@ -16,6 +16,7 @@ type issue struct {
 }
 
 type options struct {
+	review   *review
 	affected string
 	broad    bool
 	diff     string
@@ -64,6 +65,7 @@ func inspect(dir string, opts options) ([]issue, error) {
 		if err := c.check(); err != nil {
 			return err
 		}
+		c.finishReview()
 		issues = c.issues
 		r.renameHints(issues, c.missing)
 		return nil
@@ -77,7 +79,7 @@ func (c *checker) check() error {
 		return err
 	}
 	c.cfg = cfg
-	if c.broad && c.delta != nil {
+	if (c.broad || c.review != nil) && c.delta != nil {
 		if err := c.delta.indexChanged(c.repo); err != nil {
 			return err
 		}
@@ -116,11 +118,26 @@ func (c *checker) check() error {
 			}
 		}
 	}
+	c.sortIssues()
+	return nil
+}
+
+func (c *checker) finishReview() {
+	if c.review == nil {
+		return
+	}
+	if err := c.reviewClaims(); err != nil {
+		message := err.Error()
+		c.review.Error = &message
+	}
+	c.sortIssues()
+}
+
+func (c *checker) sortIssues() {
 	slices.SortFunc(c.issues, func(a, b issue) int {
 		return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Line, b.Line), cmp.Compare(a.Code, b.Code), cmp.Compare(a.Message, b.Message))
 	})
 	c.issues = slices.Compact(c.issues)
-	return nil
 }
 
 func (c *checker) checkLine(line string, shell bool) error {
@@ -136,7 +153,8 @@ func (c *checker) checkLine(line string, shell bool) error {
 	if err := c.declarations(line, tokens); err != nil {
 		return err
 	}
-	if agentGuide(c.doc) || c.broad {
+	strict := agentGuide(c.doc) || c.broad
+	if strict || c.review != nil {
 		for _, t := range tokens {
 			if generated.MatchString(t.after) || forbidden.MatchString(t.before) {
 				continue
@@ -144,12 +162,19 @@ func (c *checker) checkLine(line string, shell bool) error {
 			if err := c.command(t.value); err != nil {
 				return err
 			}
-			if c.broad {
+			if c.broad || c.review != nil {
 				c.checkGlobal(t)
 			}
-			if c.repo.explicit(t) || c.broad && looksLikePath(t.value) {
+			if strict && (c.repo.explicit(t) || c.broad && looksLikePath(t.value)) {
 				if err := c.checkPath(strings.TrimPrefix(t.value, "@"), "inline"); err != nil {
 					return err
+				}
+			} else if c.review != nil && looksLikePath(t.value) {
+				names := candidates(c.doc, t.value, "inline")
+				for _, file := range names {
+					if c.repo.explicit(t) || c.repo.files[file] {
+						c.linkChanges([]string{file}, strings.ContainsAny(file, "*?["))
+					}
 				}
 			}
 		}

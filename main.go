@@ -5,9 +5,12 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"runtime/debug"
+	"slices"
 	"strings"
+	"time"
 	"unicode"
 )
 
@@ -19,6 +22,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("guidekeeper", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	var opts options
+	semantic := flags.Bool("semantic", false, "send linked paragraphs and diffs to OpenAI (requires --diff or --affected)")
 	flags.StringVar(&opts.affected, "affected", "", "check working-tree references affected since REF")
 	flags.StringVar(&opts.diff, "diff", "", "report new issues from the merge base of REF to HEAD")
 	flags.BoolVar(&opts.broad, "broad", false, "also check ambiguous paths, commands and unqualified symbols")
@@ -43,18 +47,44 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout, "guidekeeper", v)
 		return 0
 	}
+	result := review{Omitted: map[string]int{}}
+	if *semantic {
+		if opts.diff == "" && opts.affected == "" {
+			fmt.Fprintln(stderr, "guidekeeper: --semantic requires --diff or --affected")
+			return 2
+		}
+		result.request = requestReview
+		opts.review = &result
+	}
+	start := time.Now()
 	issues, err := inspect(*root, opts)
 	if err != nil {
 		fmt.Fprintln(stderr, "guidekeeper:", display(err.Error()))
 		return 2
 	}
 	if *format == "json" {
-		err = json.NewEncoder(stdout).Encode(map[string][]issue{"issues": issues})
+		err = json.NewEncoder(stdout).Encode(struct {
+			Issues  []issue `json:"issues"`
+			Elapsed int64   `json:"elapsed_ms"`
+			review
+		}{issues, time.Since(start).Milliseconds(), result})
 	} else {
 		err = writeText(stdout, issues)
+		if *semantic {
+			fmt.Fprintf(stderr, "guidekeeper: checked %d paragraphs\n", result.Checked)
+			for _, reason := range slices.Sorted(maps.Keys(result.Omitted)) {
+				fmt.Fprintf(stderr, "guidekeeper: skipped %d (%s)\n", result.Omitted[reason], reason)
+			}
+			if result.Error != nil {
+				fmt.Fprintln(stderr, "guidekeeper:", display(*result.Error))
+			}
+		}
 	}
 	if err != nil {
 		fmt.Fprintln(stderr, "guidekeeper:", display(err.Error()))
+		return 2
+	}
+	if result.Error != nil {
 		return 2
 	}
 	for _, i := range issues {
