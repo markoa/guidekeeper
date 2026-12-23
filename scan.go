@@ -35,6 +35,7 @@ type checker struct {
 	doc         string
 	line        int
 	rules       []ruleGlob
+	github      *string
 	sections    map[string]map[string]bool
 	declared    map[string]map[string]bool
 	scripts     map[string]map[string]bool
@@ -153,7 +154,11 @@ func (c *checker) checkLine(line string, shell bool) error {
 			}
 		}
 	}
-	for _, m := range link.FindAllStringSubmatch(withoutCode(line, tokens), -1) {
+	prose := withoutCode(line, tokens)
+	if err := c.githubLinks(prose); err != nil {
+		return err
+	}
+	for _, m := range link.FindAllStringSubmatch(prose, -1) {
 		if err := c.checkPath(m[1], "link"); err != nil {
 			return err
 		}

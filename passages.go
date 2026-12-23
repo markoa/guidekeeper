@@ -84,6 +84,12 @@ func (c *checker) checkBlock(b block) error {
 	}
 	for i, line := range strings.Split(b.text, "\n") {
 		c.line = b.first + i
+		if b.html {
+			if err := c.githubLinks(line); err != nil {
+				return err
+			}
+			continue
+		}
 		if err := c.checkLine(line, b.shell); err != nil {
 			return err
 		}

@@ -17,6 +17,7 @@ type block struct {
 	first int
 	text  string
 	shell bool
+	html  bool
 }
 
 type ruleGlob struct {
@@ -71,8 +72,13 @@ func markdown(doc string, data []byte) ([]block, []ruleGlob) {
 		if !entering {
 			return ast.WalkContinue, nil
 		}
-		shell := false
+		shell, markup := false, false
 		switch n := node.(type) {
+		case *ast.HTMLBlock:
+			if n.HTMLBlockType == ast.HTMLBlockType2 {
+				return ast.WalkSkipChildren, nil
+			}
+			markup = true
 		case *ast.Paragraph, *ast.Heading, *ast.TextBlock:
 		case *ast.FencedCodeBlock:
 			switch strings.ToLower(string(n.Language(src))) {
@@ -89,7 +95,7 @@ func markdown(doc string, data []byte) ([]block, []ruleGlob) {
 			start := segments.At(0).Start
 			line += bytes.Count(src[cursor:start], []byte("\n"))
 			cursor = start
-			blocks = append(blocks, block{doc, line, strings.TrimSuffix(string(segments.Value(src)), "\n"), shell})
+			blocks = append(blocks, block{doc, line, strings.TrimSuffix(string(segments.Value(src)), "\n"), shell, markup})
 		}
 		return ast.WalkSkipChildren, nil
 	})

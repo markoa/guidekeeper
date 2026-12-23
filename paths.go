@@ -21,7 +21,7 @@ var (
 	packageName    = regexp.MustCompile(`(?i)\b(?:imports?|importing|package|module|dependency)\s*$`)
 	pathChars      = regexp.MustCompile(`^[\w.*/?\[\]@+:-]+$`)
 	location       = regexp.MustCompile(`^(.+\.\w+):(\d{1,9})(?:-(\d{1,9})|:(\d{1,9}))?$`)
-	extensions     = strings.Fields("md mdc txt ts tsx js jsx mjs cjs py go rs yml yaml json toml sh bash sql html css png svg pdf ex exs rb java c cpp h kt swift tf env lock mod sum rst mdx")
+	extensions     = strings.Fields("md mdc txt ts tsx js jsx mjs cjs py go rs yml yaml json toml sh bash sql html css png svg pdf webmanifest ex exs rb java c cpp h kt swift tf env lock mod sum rst mdx")
 )
 
 func localFile(p string) bool {
@@ -41,6 +41,9 @@ func (c *checker) explicit(t token) bool {
 }
 
 func candidates(doc, p, source string) []string {
+	if source == "github" {
+		return []string{path.Clean(p)}
+	}
 	relative := path.Join(path.Dir(doc), p)
 	root := path.Clean(p)
 	var options []string
