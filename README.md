@@ -5,21 +5,9 @@ Readme, and docs against your code and tells you when they fall out of sync.
 
 ## How it works
 
-Guidekeeper runs in two layers.
-
-The first layer is deterministic static analysis. It scans your agent
-instruction files and docs, pulls out concrete references (e.g., file paths,
-globs, shell commands, function and error names) and checks them against your
-repo and Git history.
-
-The second layer is LLM-based and optional. It handles the stuff static analysis
-can't see, such as rules that still mention existing files and functions, where
-the behavior underneath has changed.
-
-On a pull request, the static layer already knows which files changed and which
-paragraphs in your docs mention them. With `--semantic`, Guidekeeper sends
-the relevant diffs and paragraphs to [OpenAI](USAGE.md#optional-review)
-and asks whether the instructions still hold.
+Guidekeeper scans your agent instructions and docs for file paths, globs,
+shell commands, function names and error names. It checks those references
+against your repo and Git history.
 
 ## An example
 
@@ -97,6 +85,18 @@ Use `--format json` for machine-readable output.
 
 Guidekeeper exits with **0** for a clean scan, **1** for broken references,
 or **2** if the scan couldn't run. Advisory warnings don't affect the exit code.
+
+## Semantic review (experimental)
+
+What if a function still exists but its behavior has changed?
+
+```sh
+guidekeeper --diff origin/main --semantic
+```
+
+`--semantic` sends relevant paragraphs and diffs to OpenAI to check whether
+the instructions still hold. This can include uncommitted changes. Findings
+are advisory. [See what gets sent and how to set it up](USAGE.md#optional-review).
 
 ## License
 
