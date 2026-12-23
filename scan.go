@@ -143,7 +143,7 @@ func (c *checker) sortIssues() {
 	c.issues = slices.Compact(c.issues)
 }
 
-func (c *checker) checkLine(line string, b block) error {
+func (c *checker) checkLine(line, previous string, b block) error {
 	guide := agentGuide(c.doc)
 	if b.kind == shellBlock {
 		if guide {
@@ -184,7 +184,7 @@ func (c *checker) checkLine(line string, b block) error {
 		if b.noncurrent || (strings.HasSuffix(t.before, "[") && strings.HasPrefix(t.after, "](")) {
 			continue
 		}
-		if file := c.sourceReference(t, tokens); file != "" {
+		if file := c.sourceReference(t, tokens, previous); file != "" {
 			if external, err := c.dependencyReference(t); err != nil {
 				return err
 			} else if external {

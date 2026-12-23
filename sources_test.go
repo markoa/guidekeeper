@@ -73,3 +73,12 @@ func TestNonliteralAgentPaths(t *testing.T) {
 	})
 	expectIssues(t, dir, "docs/AGENTS.md:10 dead-path", "docs/AGENTS.md:11 dead-path")
 }
+
+func TestOutputAndNewPathAcrossLineBreaks(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"tests/test.go": "", "build/tasks.sh": "",
+		"AGENTS.md": "Add a new\n`tests/sample.go` before running `tests/old.go`.\n\n" +
+			"The runner writes one\nXML file per test under `build/results`. Read `build/help.md`.\n",
+	})
+	expectIssues(t, dir, "AGENTS.md:2 dead-path", "AGENTS.md:5 dead-path")
+}

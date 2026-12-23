@@ -24,11 +24,16 @@ var rootDotfile = regexp.MustCompile(`^/\.[\w.-]+$`)
 var historicalDoc = regexp.MustCompile(`(?i)(?:changelog|release[-_ ]?notes|\b20\d\d-\d\d-\d\d\b)`)
 var hypothetical = regexp.MustCompile(`(?i)\b(?:example|deleted|removed|renamed|split|scaffold|proposed)\b|(?:^|\s)create[d]?\b|\(new\)`)
 
-func (c *checker) sourceReference(t token, tokens []token) string {
+var newOrOutputPath = regexp.MustCompile(`(?i)\b(?:a new|writes? [^.\x60]*\bfiles? [^.\x60]*\b(?:under|to|in))\s+$`)
+
+func (c *checker) sourceReference(t token, tokens []token, previous string) string {
 	p := t.value
 	if agentGuide(c.doc) {
 		// Scope exceptions to the individual reference. Adjacent paths
 		// on the same line can still be current instructions.
+		if newOrOutputPath.MatchString(previous + " " + t.before) {
+			return ""
+		}
 		if strings.HasSuffix(p, "/...") || exampleDirectory.MatchString(p) || negativeInstruction.MatchString(t.before) {
 			return ""
 		}

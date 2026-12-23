@@ -81,6 +81,7 @@ func (c *checker) checkBlock(b block) error {
 	if c.delta != nil {
 		c.linked = map[string]bool{}
 	}
+	var previous string
 	for i, line := range strings.Split(b.text, "\n") {
 		c.line = b.first + i
 		if b.kind == markupBlock {
@@ -89,9 +90,10 @@ func (c *checker) checkBlock(b block) error {
 			}
 			continue
 		}
-		if err := c.checkLine(line, b); err != nil {
+		if err := c.checkLine(line, previous, b); err != nil {
 			return err
 		}
+		previous = line
 	}
 	if c.delta == nil {
 		return nil
