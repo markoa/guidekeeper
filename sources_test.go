@@ -49,3 +49,15 @@ func TestRepositoryLayouts(t *testing.T) {
 	expectIssues(t, dir, "AGENTS.md:1 dead-path", "docs/guide.md:7 dead-path",
 		"nested/doc/AGENTS.md:2 dead-path", "nested/doc/AGENTS.md:3 dead-path", "nested/doc/AGENTS.md:6 dead-path")
 }
+
+func TestDocumentationSourcePaths(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"README.md": "Read `Sources/UI/Button+Image.swift` and `Sources/UI/Client.cs`.\n" +
+			"See [.eslintignore](/.eslintignore) and [home](/home).\n" +
+			"See `Sources/UI/Current.swift`. Example `Sources/UI/Other.swift`.\n",
+		"Sources/UI/Current.swift":     "",
+		"AGENTS.md":                    "See the instructions `core/docs/contribute.md`.\n",
+		"pkgs/core/docs/contribute.md": "",
+	})
+	expectIssues(t, dir, "AGENTS.md:1 dead-path", "README.md:1 dead-path", "README.md:1 dead-path", "README.md:2 dead-path")
+}

@@ -6,13 +6,14 @@ import (
 	"strings"
 )
 
-var sourcePath = regexp.MustCompile(`^[\w-]+/(?:[\w.-]+/)*[\w.-]+\.(?:ts|tsx|js|jsx|py|go|rs|rb|java|sh|ex|exs)$`)
+var sourcePath = regexp.MustCompile(`^[\w-]+/(?:[\w.-]+/)*[\w.+-]+$`)
 var sourceDir = regexp.MustCompile(`^[\w-]+/src/(?:[\w-]+/)+[\w-]+/?$`)
 var scriptName = regexp.MustCompile(`^[\w.-]+\.(?:sh|js|mjs|cjs|py)$`)
 var scriptLabel = regexp.MustCompile(`(?i)\bruns? [\w -]*script\W*$`)
 var directoryPlaceholder = regexp.MustCompile(`(?:^|/)\[[a-z][a-z0-9]+(?:-[a-z][a-z0-9]+)+\](?:/|$)`)
 var buildOutput = regexp.MustCompile(`(?i)^\s*[-–—:]\s*(?:build|built|generated) (?:output|artifact)s?\b`)
 var historicalReference = regexp.MustCompile(`(?i)\b(?:now[- ]deleted|previously removed|since deleted)\s+$`)
+var guideReference = regexp.MustCompile(`(?i)\b(?:instructions|guide|documentation) (?:in |at )?$`)
 var rootDotfile = regexp.MustCompile(`^/\.[\w.-]+$`)
 
 // Proposals, historical records and example paths often name files
@@ -27,6 +28,9 @@ func (c *checker) sourceReference(t token, tokens []token) string {
 		// on the same line can still be current instructions.
 		if directoryPlaceholder.MatchString(p) || buildOutput.MatchString(t.after) || historicalReference.MatchString(t.before) {
 			return ""
+		}
+		if strings.HasSuffix(p, ".md") && strings.Contains(p, "/") && guideReference.MatchString(t.before) {
+			return p
 		}
 		if c.explicit(t) {
 			return p
@@ -49,7 +53,7 @@ func (c *checker) sourceReference(t token, tokens []token) string {
 	if !c.explicit(t) || strings.Contains(p, "..") {
 		return ""
 	}
-	if sourcePath.MatchString(p) && c.repo.dirs[path.Dir(p)] && (strings.Count(p, "/") >= 2 || strings.HasSuffix(t.before, "** (")) {
+	if sourceFile(p) && sourcePath.MatchString(p) && c.repo.dirs[path.Dir(p)] && (strings.Count(p, "/") >= 2 || strings.HasSuffix(t.before, "** (")) {
 		return p
 	}
 	root, _, _ := strings.Cut(p, "/")

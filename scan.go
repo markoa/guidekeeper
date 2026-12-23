@@ -205,6 +205,14 @@ func (c *checker) checkLine(line string, b block) error {
 		if b.planned {
 			continue
 		}
+		// A root README that links a dotfile by name is referring to the
+		// repository. Other leading slashes can be routes on a docs site.
+		if c.doc == "README.md" && rootDotfile.MatchString(m[1]) && strings.Contains(prose, "["+m[1][1:]+"]("+m[1]+")") {
+			if err := c.checkPath(m[1][1:], "github"); err != nil {
+				return err
+			}
+			continue
+		}
 		if err := c.checkPath(m[1], "link"); err != nil {
 			return err
 		}
