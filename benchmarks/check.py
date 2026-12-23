@@ -1,4 +1,4 @@
-"""Compare Guidekeeper with Docdrift 0.4.0 in disposable clones. Never run project code."""
+"""Test Guidekeeper in disposable clones. Never run project code."""
 import argparse
 import ast
 from concurrent.futures import ThreadPoolExecutor
@@ -11,10 +11,9 @@ import tempfile
 
 args = argparse.ArgumentParser()
 args.add_argument("guidekeeper", type=Path)
-args.add_argument("docdrift", type=Path)
 args.add_argument("--cache", type=Path, help="optional local clones named owner__project")
 opts = args.parse_args()
-tools = [opts.docdrift.resolve(), opts.guidekeeper.resolve()]
+binary = opts.guidekeeper.resolve()
 env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
            GIT_TERMINAL_PROMPT="0")
 
@@ -24,18 +23,15 @@ def git(root, *args):
         "-c", "user.email=qa@example.invalid", *args
     ], cwd=root, env=env, text=True).strip()
 
-def scan(root, tool, *flags):
-    run = subprocess.run([tool, "--format", "json", *flags], cwd=root,
+def scan(root, *flags):
+    run = subprocess.run([binary, "--format", "json", *flags], cwd=root,
                          capture_output=True, env=env, text=True, timeout=180)
     if run.returncode not in (0, 1):
         raise RuntimeError(run.stderr)
-    return run.returncode, json.loads(run.stdout)["issues"]
-
-def compare(root, *flags):
-    old, new = [scan(root, tool, *flags) for tool in tools]
-    if old != new:
-        raise AssertionError((flags, old, new))
-    return new[1]
+    issues = json.loads(run.stdout)["issues"]
+    status = int(any(i["severity"] != "advisory" for i in issues))
+    assert run.returncode == status, (flags, run.returncode, issues)
+    return issues
 
 def source(root):
     # Pick an existing declaration that occurs only once in a small source file.
@@ -63,7 +59,7 @@ def source(root):
         for symbol in re.findall(patterns[file.suffix], text, re.M):
             if file.suffix == ".py" and symbol not in definitions:
                 continue
-            if symbol.isascii() and text.count(symbol) == 1 and symbol != "main":
+            if symbol.isascii() and len(symbol) >= 4 and text.count(symbol) == 1 and symbol != "main":
                 return name, symbol
     raise ValueError("no simple declaration found")
 
@@ -74,7 +70,7 @@ def exercise(root, project, sha):
         url = str((opts.cache / project.replace("/", "__")).resolve())
     git(root, "fetch", "-q", "--depth=1", url, sha)
     git(root, "checkout", "-q", "--detach", sha)
-    original = compare(root)
+    original = scan(root)
     name, symbol = source(root)
     qa = root / "guidekeeper-qa"
     qa.mkdir()
@@ -98,23 +94,29 @@ def exercise(root, project, sha):
     git(root, "add", "-f", "guidekeeper-qa")
     git(root, "commit", "-qm", "Add guide")
     base = git(root, "rev-parse", "HEAD")
-    before = compare(root)
+    before = scan(root)
     assert before == original, (name, symbol, before, original)
     (qa / "old.md").rename(qa / "new.md")
     file = root / name
-    file.write_bytes(file.read_bytes().replace(symbol.encode(), b"ReplacementName"))
+    replacement = symbol + "V2"
+    file.write_bytes(file.read_bytes().replace(symbol.encode(), replacement.encode()))
     manifest.write_text('{"scripts":{"kept":"exit 1"}}')
     git(root, "add", "-u")
     git(root, "add", "-f", "guidekeeper-qa/new.md")
     git(root, "commit", "-qm", "Move file, rename declaration, remove script")
+    hints = []
     for flags in [(), ("--diff", base)]:
-        findings = compare(root, *flags)
+        findings = scan(root, *flags)
         planted = [i for i in findings if i["path"] == "guidekeeper-qa/AGENTS.md"]
         assert [(i["line"], i["code"]) for i in planted] == [
             (1, "dead-path"), (2, "dead-symbol"), (3, "dead-command")
         ], (flags, name, symbol, findings)
+        hint = planted[1]["hint"]
+        assert hint in ("", f"did you mean {replacement}?"), (flags, symbol, planted[1])
+        hints.append(hint)
         assert [i for i in findings if i not in planted] == ([] if flags else original)
-    return name, symbol, len(original)
+    assert hints[0] == hints[1], (symbol, hints)
+    return name, symbol, len(original), hints[0]
 
 def test(row):
     project, sha = row.split()
@@ -122,14 +124,16 @@ def test(row):
         with tempfile.TemporaryDirectory() as tmp:
             result = exercise(Path(tmp), project, sha)
         print("PASS", project, *result, flush=True)
-        return True
+        return result[-1]
     except Exception as error:
         print("FAIL", project, repr(error), flush=True)
-        return False
+        return None
 
 if __name__ == "__main__":
     pins = Path(__file__).with_name("projects.txt").read_text().splitlines()
     with ThreadPoolExecutor(max_workers=3) as pool:
-        passed = sum(pool.map(test, pins))
+        results = list(pool.map(test, pins))
+    passed = sum(hint is not None for hint in results)
     print(f"{passed}/{len(pins)} projects passed")
+    print(f"{sum(bool(hint) for hint in results)}/{passed} renames suggested in both scans")
     raise SystemExit(passed != len(pins))

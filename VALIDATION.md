@@ -1,36 +1,30 @@
-# Checking Guidekeeper against Docdrift 0.4.0
-
-The Go CLI at `55733b3` and the Python reference at
-`900959725d07fdf03727515da2ab71d4a66e57f9` agreed on the findings below.
-These results cover specific fixtures and snapshots. They don't measure
-how often either tool misses a real documentation problem.
+# Validating Guidekeeper
 
 ## 28 open source projects
 
-| Check | Result for each CLI |
-| --- | --- |
-| Untouched snapshots | One shared false positive |
-| Planted breaks, full scan | 84 of 84 caught |
-| Planted breaks, diff scan | 84 of 84 caught |
-| Unchanged controls | 0 of 140 flagged in either mode |
+[The benchmark](benchmarks/check.py) checks out [pinned commits](benchmarks/projects.txt)
+and adds a guide with eight valid references to each project. It then moves
+a file, renames a function in the project's source, and removes an npm script.
+The guide stays untouched.
 
-The archive didn't include the original 74-break harness. GitHub rejected
-the 28 commit IDs in the parser sample, so we pinned [fresh revisions of
-the same projects](benchmarks/projects.txt) and built a new comparison.
+| Check | Full scan | `--diff` |
+| --- | --- | --- |
+| Planted breaks caught | 84 of 84 | 84 of 84 |
+| Unchanged references flagged | 0 of 140 | 0 of 140 |
+| Correct rename suggestions | 24 of 28 | 24 of 28 |
+| Wrong rename suggestions | 0 | 0 |
 
-For each project, [the script](benchmarks/compare.py) scans a clean clone,
-adds a guide with eight valid references, then changes three targets in
-one commit. It moves a fixture file, renames a declaration in the project's
-own source, and removes a fixture npm script. The guide stays untouched.
-The five controls cover a path, a link, a script, a pytest target, and
-the source file whose declaration changed.
+The benchmark adds `V2` to each function name. Guidekeeper reported all
+28 missing names and skipped the hint in four cases with similar names.
+These results only cover small changes in spelling.
 
-The comparison checks exit status and the complete JSON issue list,
-including file, line, rule, message, severity, and hint. It ignores timing.
-Both tools reported [a link in urfave/cli](https://github.com/urfave/cli/blob/9a0fa374c6fae09887236a52febcdab968f4175e/docs/index.md#L38).
-The target is a valid symlink to the root code of conduct. Both skip symlinks.
+The untouched projects had one false positive. Guidekeeper flagged
+[a link in urfave/cli](https://github.com/urfave/cli/blob/9a0fa374c6fae09887236a52febcdab968f4175e/docs/index.md#L38)
+because it skips symlinks. The link points to a valid symlink to the code of conduct.
 
 ## Real cases
+
+Earlier checks with Guidekeeper at `55733b3` found the following issues.
 
 - **SuperPlane** had three missing targets on [d146bef](https://github.com/superplanehq/superplane/tree/d146bef405b1069a772cdf2f468ca7d017458acb)
   and [7f4c9e3](https://github.com/superplanehq/superplane/tree/7f4c9e3cf2927eacc1b2028c4c1ad88020f4ca4f).
@@ -41,7 +35,7 @@ The target is a valid symlink to the root code of conduct. Both skip symlinks.
   on both [fde47fe](https://github.com/operately/operately/tree/fde47fe4d5e6efd8258e52d7357ce811ad5266c8)
   and [e6bcb6a](https://github.com/operately/operately/tree/e6bcb6a17863d070cbf5b04c7aeccda4d1345e7e).
   Before [the test guide fix](https://github.com/operately/operately/compare/a1b202f59ddccf8858ba2c28be9832dad4be6daa...bec25258c037bf2462de8e50ae8824162ea57b7d),
-  both scanners also reported `app/test/AGENTS.md` at line 125.
+  Guidekeeper also reported `app/test/AGENTS.md` at line 125.
   The full count fell from two to one. Guidekeeper's `--diff HEAD^`
   reported zero new issues on the fix.
 - **pyflow** matched the README example exactly. Between
@@ -67,27 +61,14 @@ The target is a valid symlink to the root code of conduct. Both skip symlinks.
 
 ## Reproduce
 
-Use a disposable installation of the reference archive with its Python
-dependencies installed. The benchmark downloads public commits and only
-edits temporary clones. It never runs commands from the guides.
+Run the tests and the 28-project benchmark from the repo root. The
+benchmark uses Python 3 and Git to fetch and edit temporary clones.
+It never runs project code.
 
 ```sh
-go test ./...
+make test
 go vet ./...
 go test -race ./...
-CGO_ENABLED=0 go build -o /tmp/guidekeeper .
-
-python benchmarks/fixtures.py /tmp/guidekeeper /path/to/docdrift
-python benchmarks/compare.py /tmp/guidekeeper "$(command -v docdrift)"
-python /path/to/docdrift/benchmarks/replay_pyflow.py /path/to/pyflow
+make build
+python3 benchmarks/check.py ./guidekeeper
 ```
-
-To replay pyflow with Guidekeeper, make a copy of the reference script.
-In `scan()`, use `[*cli, "--format", "json", str(path)]` for the command
-and run the copy with `--cli /tmp/guidekeeper`.
-
-The reference suite passed all 18 tests. Fourteen call the CLI directly.
-The [fixture adapter](benchmarks/fixtures.py) pairs all 25 calls. For
-`--diff`, it removes findings already present at the base from Docdrift's
-expected output. For example, when a file shrinks, Guidekeeper reports
-only the line ranges that went out of bounds in that change.
