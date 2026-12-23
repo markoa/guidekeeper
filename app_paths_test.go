@@ -41,3 +41,15 @@ func TestFileClaimsInAppDocs(t *testing.T) {
 	commit(t, dir)
 	expectIssues(t, dir, "AGENTS.md:1 unexpected-glob", "README.md:1 dead-path", "README.md:5 dead-path")
 }
+
+func TestExpandedAppDocs(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"guidekeeper.toml":           "include = ['CONTRIBUTING.md', 'doc/content/**/*.md']",
+		"CONTRIBUTING.md":            "Add `server/plugins/PLUGIN_NAME.js` and edit `server/plugins/config.js`.",
+		"server/plugins/current.js":  "",
+		"doc/hugo.yaml":              "title: Test docs",
+		"doc/content/admin/setup.md": "![ok](../../img/setup.png) ![missing](../../img/other.png)",
+		"doc/static/img/setup.png":   "",
+	})
+	expectIssues(t, dir, "CONTRIBUTING.md:1 dead-path", "doc/content/admin/setup.md:1 dead-path")
+}
