@@ -59,6 +59,16 @@
 - [x] [Audit the same apps independently](VALIDATION.md#independent-audit)
       and separate missed checks from files outside the default scan.
 
+### 50 more end-user applications
+
+- [ ] Pin 45 apps for comparison and five for a separate holdout. Cover
+      desktop, mobile, web, finance, commerce, collaboration and games.
+- [ ] Have fresh reviewers trace claims to the pinned source before
+      scanning. Check app behavior as well as setup and contributor docs.
+- [ ] Run the offline benchmarks. Keep the holdout out of the routine suite
+      and out of decisions about which checks to build.
+- [ ] Record matches, misses, out-of-scope claims and false alarms separately.
+
 ### 33 static cases from the [independent review](benchmarks/audit.md)
 
 - [x] Check 12 WeKan links to missing sections. Cover duplicate headings,
