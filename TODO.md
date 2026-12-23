@@ -12,7 +12,7 @@
 - [x] Check each literal pytest target without running the tests.
 - [x] Check declarations in named files with Tree-sitter.
 - [x] Report conflicting instructions as advice only.
-- [ ] Suggest destinations for files and test directories moved in Git.
+- [x] Suggest destinations for files and test directories moved in Git.
 - [ ] Compare findings with the Python checker on shared fixtures and
       the pinned pyflow, Operately, and SuperPlane revisions.
 - [ ] Compare the merge base with HEAD. Catch code-only breaks and leave

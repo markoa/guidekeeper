@@ -129,11 +129,13 @@ func (c *checker) checkPath(p, source string) error {
 			}
 		}
 		c.report("dead-glob", p+" matches no files")
+		return nil
 	} else if source == "pytest" {
 		c.report("dead-test-path", "pytest target "+p+" does not exist")
 	} else {
 		c.report("dead-path", p+" does not exist")
 	}
+	c.missing[c.issues[len(c.issues)-1]] = options
 	return nil
 }
 

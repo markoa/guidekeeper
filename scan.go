@@ -16,6 +16,7 @@ type issue struct {
 }
 
 type checker struct {
+	missing     map[issue][]string
 	conventions []convention
 	repo        *repository
 	cfg         config
@@ -39,6 +40,7 @@ func scan(dir string) ([]issue, error) {
 			return err
 		}
 		issues = c.issues
+		r.renameHints(issues, c.missing)
 		return nil
 	})
 	return issues, err
@@ -50,6 +52,7 @@ func (c *checker) check() error {
 		return err
 	}
 	c.cfg = cfg
+	c.missing = make(map[issue][]string)
 	c.declared = make(map[string]map[string]bool)
 	c.scripts = make(map[string]map[string]bool)
 	for _, doc := range docs {

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
+	"unicode"
 )
 
 func main() {
@@ -29,7 +31,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 	issues, err := scan(*root)
 	if err != nil {
-		fmt.Fprintln(stderr, "guidekeeper:", err)
+		fmt.Fprintln(stderr, "guidekeeper:", display(err.Error()))
 		return 2
 	}
 	if *format == "json" {
@@ -38,7 +40,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		err = writeText(stdout, issues)
 	}
 	if err != nil {
-		fmt.Fprintln(stderr, "guidekeeper:", err)
+		fmt.Fprintln(stderr, "guidekeeper:", display(err.Error()))
 		return 2
 	}
 	for _, i := range issues {
@@ -49,13 +51,30 @@ func run(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
+func display(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return '?'
+		}
+		return r
+	}, s)
+}
+
 func writeText(w io.Writer, issues []issue) error {
 	for _, i := range issues {
 		label := i.Code
 		if i.Severity == "advisory" {
 			label += " (advisory)"
 		}
-		if _, err := fmt.Fprintf(w, "%s:%d  %-14s  %s\n", i.Path, i.Line, label, i.Message); err != nil {
+		prefix := fmt.Sprintf("%s:%d  %-14s  ", display(i.Path), i.Line, label)
+		if i.Hint != "" {
+			if _, err := fmt.Fprintln(w, prefix+display(i.Message)); err != nil {
+				return err
+			}
+			prefix = strings.Repeat(" ", len(prefix))
+			i.Message = i.Hint
+		}
+		if _, err := fmt.Fprintln(w, prefix+display(i.Message)); err != nil {
 			return err
 		}
 	}
