@@ -4,7 +4,7 @@
 
 - [x] Write down how the CLI should work in the README.
 - [x] Run the Python reference tests and build the Go parser prototype.
-- [ ] Check a path in `AGENTS.md` from a plain directory. Report the file
+- [x] Check a path in `AGENTS.md` from a plain directory. Report the file
       and line in text and JSON. Test exit codes 0, 1, and 2.
 - [ ] Check Markdown links, imports, globs, and line ranges. Cover nested
       guides, ignore rules, generated files, placeholders, and symlinks.
