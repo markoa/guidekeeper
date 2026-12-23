@@ -12,12 +12,21 @@ import (
 	"github.com/yuin/goldmark/text"
 )
 
+type blockKind int
+
+const (
+	proseBlock blockKind = iota
+	shellBlock
+	markupBlock
+	jsonBlock
+	treeBlock
+)
+
 type block struct {
 	doc   string
 	first int
 	text  string
-	shell bool
-	html  bool
+	kind  blockKind
 }
 
 type ruleGlob struct {
@@ -72,7 +81,7 @@ func markdown(doc string, data []byte) ([]block, []ruleGlob) {
 		if !entering {
 			return ast.WalkContinue, nil
 		}
-		shell, markup := false, false
+		kind := proseBlock
 		switch n := node.(type) {
 		case *ast.CodeBlock:
 			// An indented continuation in an MkDocs admonition can be
@@ -80,17 +89,24 @@ func markdown(doc string, data []byte) ([]block, []ruleGlob) {
 			if n.Lines().Len() == 0 || !inAdmonition(src[:n.Lines().At(0).Start]) {
 				return ast.WalkSkipChildren, nil
 			}
-			markup = true
+			kind = markupBlock
 		case *ast.HTMLBlock:
 			if n.HTMLBlockType == ast.HTMLBlockType2 {
 				return ast.WalkSkipChildren, nil
 			}
-			markup = true
+			kind = markupBlock
 		case *ast.Paragraph, *ast.Heading, *ast.TextBlock:
 		case *ast.FencedCodeBlock:
 			switch strings.ToLower(string(n.Language(src))) {
 			case "bash", "sh", "shell", "zsh", "console", "shell-session":
-				shell = true
+				kind = shellBlock
+			case "json":
+				kind = jsonBlock
+			case "", "text", "tree":
+				if !bytes.Contains(n.Lines().Value(src), []byte("└── ")) {
+					return ast.WalkSkipChildren, nil
+				}
+				kind = treeBlock
 			default:
 				return ast.WalkSkipChildren, nil
 			}
@@ -102,7 +118,7 @@ func markdown(doc string, data []byte) ([]block, []ruleGlob) {
 			start := segments.At(0).Start
 			line += bytes.Count(src[cursor:start], []byte("\n"))
 			cursor = start
-			blocks = append(blocks, block{doc, line, strings.TrimSuffix(string(segments.Value(src)), "\n"), shell, markup})
+			blocks = append(blocks, block{doc, line, strings.TrimSuffix(string(segments.Value(src)), "\n"), kind})
 		}
 		return ast.WalkSkipChildren, nil
 	})

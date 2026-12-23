@@ -84,13 +84,13 @@ func (c *checker) checkBlock(b block) error {
 	}
 	for i, line := range strings.Split(b.text, "\n") {
 		c.line = b.first + i
-		if b.html {
+		if b.kind == markupBlock {
 			if err := c.githubLinks(line); err != nil {
 				return err
 			}
 			continue
 		}
-		if err := c.checkLine(line, b.shell); err != nil {
+		if err := c.checkLine(line, b.kind == shellBlock); err != nil {
 			return err
 		}
 	}
@@ -98,7 +98,7 @@ func (c *checker) checkBlock(b block) error {
 		return nil
 	}
 	delete(c.linked, c.doc)
-	if !b.shell && len(c.linked) > 0 {
+	if b.kind == proseBlock && len(c.linked) > 0 {
 		c.selected = append(c.selected, passage{b, slices.Sorted(maps.Keys(c.linked))})
 	}
 	return nil

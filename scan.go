@@ -93,7 +93,19 @@ func (c *checker) check() error {
 				return err
 			}
 		}
-		for _, b := range blocks {
+		for i, b := range blocks {
+			if b.kind == treeBlock || b.kind == jsonBlock || b.kind == shellBlock {
+				var intro block
+				if i > 0 && blocks[i-1].kind == proseBlock {
+					intro = blocks[i-1]
+				}
+				if err := c.example(b, intro); err != nil {
+					return err
+				}
+				if b.kind != shellBlock {
+					continue
+				}
+			}
 			if err := c.checkBlock(b); err != nil {
 				return err
 			}
