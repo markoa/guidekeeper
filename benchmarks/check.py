@@ -24,7 +24,10 @@ env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
 reports = {}
 for row in Path(__file__).with_name("reports.txt").read_text().splitlines():
     label, repo, diagnostic = row.split(maxsplit=2)
-    reports.setdefault(repo, {})[diagnostic] = label
+    assert label in {"confirmed", "unverified", "false", "fixed"}, row
+    project_reports = reports.setdefault(repo, {})
+    assert diagnostic not in project_reports, row
+    project_reports[diagnostic] = label
 
 def verify_reports(project, findings):
     expected = reports.get(project, {})
@@ -32,10 +35,11 @@ def verify_reports(project, findings):
     for i in findings:
         diagnostic = f"{i['path']}:{i['line']} {i['code']} {i['message']}"
         assert diagnostic in expected, ("unclassified finding", diagnostic)
+        assert expected[diagnostic] != "fixed", ("false alarm returned", diagnostic)
         assert i["severity"] == "error", ("changed severity", diagnostic)
         assert diagnostic not in seen, ("duplicate finding", diagnostic)
         seen.add(diagnostic)
-    missing = [d for d, label in expected.items() if label != "false" and d not in seen]
+    missing = [d for d, label in expected.items() if label in {"confirmed", "unverified"} and d not in seen]
     assert not missing, ("lost findings", missing)
     return Counter(expected[d] for d in seen)
 
