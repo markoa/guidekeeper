@@ -14,6 +14,9 @@ var directoryPlaceholder = regexp.MustCompile(`(?:^|/)\[[a-z][a-z0-9]+(?:-[a-z][
 var buildOutput = regexp.MustCompile(`(?i)^\s*[-–—:]\s*(?:build|built|generated) (?:output|artifact)s?\b`)
 var historicalReference = regexp.MustCompile(`(?i)\b(?:now[- ]deleted|previously removed|since deleted)\s+$`)
 var guideReference = regexp.MustCompile(`(?i)\b(?:instructions|guide|documentation) (?:in |at )?$`)
+var exampleDirectory = regexp.MustCompile(`(?:^|/)Your[A-Z]\w*(?:/|$)`)
+var fromRoot = regexp.MustCompile(`(?i)^[^.!?]*\bfrom (?:the )?(?:[\w-]+ )*(?:repo|repository|project) root\b`)
+var negativeInstruction = regexp.MustCompile(`(?i)\b(?:do not|don't|never) (?:attempt to )?(?:create|write) [^.!?]*\b(?:in|under) (?:the )?$`)
 var rootDotfile = regexp.MustCompile(`^/\.[\w.-]+$`)
 
 // Proposals, historical records and example paths often name files
@@ -26,6 +29,12 @@ func (c *checker) sourceReference(t token, tokens []token) string {
 	if agentGuide(c.doc) {
 		// Scope exceptions to the individual reference. Adjacent paths
 		// on the same line can still be current instructions.
+		if strings.HasSuffix(p, "/...") || exampleDirectory.MatchString(p) || negativeInstruction.MatchString(t.before) {
+			return ""
+		}
+		if strings.HasPrefix(p, "./") && fromRoot.MatchString(t.after) {
+			return strings.TrimPrefix(p, "./")
+		}
 		if directoryPlaceholder.MatchString(p) || buildOutput.MatchString(t.after) || historicalReference.MatchString(t.before) {
 			return ""
 		}

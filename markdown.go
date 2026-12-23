@@ -23,11 +23,11 @@ const (
 )
 
 type block struct {
-	doc     string
-	first   int
-	text    string
-	kind    blockKind
-	planned bool
+	doc        string
+	first      int
+	text       string
+	kind       blockKind
+	noncurrent bool
 }
 
 type ruleGlob struct {
@@ -77,7 +77,7 @@ func markdown(doc string, data []byte) ([]block, []ruleGlob) {
 	src := []byte(strings.Join(lines[offset:], "\n"))
 	tree := goldmark.DefaultParser().Parse(text.NewReader(src))
 	var blocks []block
-	plannedLevel := 0
+	contextLevel := 0
 	cursor, line := 0, offset+1
 	ast.Walk(tree, func(node ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
@@ -98,11 +98,12 @@ func markdown(doc string, data []byte) ([]block, []ruleGlob) {
 			}
 			kind = markupBlock
 		case *ast.Heading:
-			if n.Level <= plannedLevel {
-				plannedLevel = 0
+			if n.Level <= contextLevel {
+				contextLevel = 0
 			}
-			if strings.EqualFold(strings.TrimSpace(string(n.Text(src))), "Planned") {
-				plannedLevel = n.Level
+			switch strings.ToLower(strings.TrimSpace(string(n.Text(src)))) {
+			case "planned", "naming history":
+				contextLevel = n.Level
 			}
 		case *ast.Paragraph, *ast.TextBlock:
 		case *ast.FencedCodeBlock:
@@ -127,7 +128,7 @@ func markdown(doc string, data []byte) ([]block, []ruleGlob) {
 			start := segments.At(0).Start
 			line += bytes.Count(src[cursor:start], []byte("\n"))
 			cursor = start
-			blocks = append(blocks, block{doc, line, strings.TrimSuffix(string(segments.Value(src)), "\n"), kind, plannedLevel > 0})
+			blocks = append(blocks, block{doc, line, strings.TrimSuffix(string(segments.Value(src)), "\n"), kind, contextLevel > 0})
 		}
 		return ast.WalkSkipChildren, nil
 	})

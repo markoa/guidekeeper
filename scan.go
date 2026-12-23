@@ -181,7 +181,7 @@ func (c *checker) checkLine(line string, b block) error {
 		}
 		// A code span used as a link label can be an abbreviated path.
 		// Check the actual destination below.
-		if strings.HasSuffix(t.before, "[") && strings.HasPrefix(t.after, "](") {
+		if b.noncurrent || (strings.HasSuffix(t.before, "[") && strings.HasPrefix(t.after, "](")) {
 			continue
 		}
 		if file := c.sourceReference(t, tokens); file != "" {
@@ -202,7 +202,7 @@ func (c *checker) checkLine(line string, b block) error {
 		return err
 	}
 	for _, m := range link.FindAllStringSubmatch(prose, -1) {
-		if b.planned {
+		if b.noncurrent {
 			continue
 		}
 		// A root README that links a dotfile by name is referring to the

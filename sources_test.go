@@ -61,3 +61,15 @@ func TestDocumentationSourcePaths(t *testing.T) {
 	})
 	expectIssues(t, dir, "AGENTS.md:1 dead-path", "README.md:1 dead-path", "README.md:1 dead-path", "README.md:2 dead-path")
 }
+
+func TestNonliteralAgentPaths(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"docs/AGENTS.md": "Run `./build` from the repository root.\n" +
+			"Add `pkg/tests/YourExample/`. Go packages use `pkg/...`.\n" +
+			"Don't attempt to create tests in the `./tmp` directory.\n" +
+			"## Naming history\n\nThe old name was `pkg/before`.\n\n## Build\n\nRead `pkg/current`.\n" +
+			"Run `./build`.\n",
+		"pkg/index.js": "", "build": "",
+	})
+	expectIssues(t, dir, "docs/AGENTS.md:10 dead-path", "docs/AGENTS.md:11 dead-path")
+}
