@@ -100,3 +100,16 @@ func TestUnsupportedAndAmbiguousSymbols(t *testing.T) {
 	})
 	expectIssues(t, dir, "AGENTS.md:5 dead-symbol")
 }
+
+func TestDeclarationsInProjectSources(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"force-app/Schema Recipes/Data.cls": "public with sharing class CsvData {}\n",
+		"Error.kt":                          "package example\npublic class JsonException(message: String?) : Exception(message)\n",
+		"oracle.move":                       "module oracle::data;\npublic fun read_value(): u64 { 1 }\n",
+		"AGENTS.md": "`force-app/Schema Recipes/Data.cls` defines `CsvData`.\n" +
+			"`Error.kt` defines `JsonException`.\n`oracle.move` defines `read_value`.\n" +
+			"`force-app/Schema Recipes/Data.cls` defines `OldData`.\n" +
+			"`Error.kt` defines `OldException`.\n`oracle.move` defines `old_name`.\n",
+	})
+	expectIssues(t, dir, "AGENTS.md:4 dead-symbol", "AGENTS.md:5 dead-symbol", "AGENTS.md:6 dead-symbol")
+}

@@ -80,6 +80,11 @@ func sourceFile(file string) bool {
 func definitionQuery(entry *grammars.LangEntry) string {
 	q := grammars.ResolveTagsQuery(*entry)
 	switch entry.Name {
+	case "kotlin":
+		// A class with a primary constructor may have no class body.
+		q += "\n" + `(class_declaration "class" (type_identifier) @name) @definition.class`
+	case "commonlisp":
+		q += "\n" + `(defun_header function_name: (sym_lit) @name) @definition.function`
 	case "r":
 		// In R the name belongs to the assignment, outside the function.
 		return `(binary_operator (identifier) @name ["<-" "=" "<<-"] (function_definition)) @definition.function`

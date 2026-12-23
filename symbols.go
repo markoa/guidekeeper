@@ -22,6 +22,9 @@ func set(words string) map[string]bool {
 var decls = set("function_declaration function_signature generator_function_declaration function_definition function_item method_declaration method_definition method_signature abstract_method_signature class_declaration abstract_class_declaration class_definition interface_declaration type_alias_declaration enum_declaration type_spec type_item struct_item enum_item trait_item union_item const_item static_item const_spec var_spec variable_declarator")
 var ids = set("identifier type_identifier field_identifier property_identifier constant shorthand_property_identifier_pattern")
 
+// Move 2024 lets a single module run to EOF. The grammar expects braces.
+var moveModule = regexp.MustCompile(`(?m)^([ \t]*module[ \t]+\w+::\w+[ \t]*);`)
+
 func symbols(file string, src []byte, strict bool) map[string]bool {
 	grammar := languageFor(file, src)
 	if grammar == nil || len(src) == 0 || bytes.IndexByte(src, 0) >= 0 {
@@ -30,6 +33,9 @@ func symbols(file string, src []byte, strict bool) map[string]bool {
 	// Go inserts a semicolon at EOF even without a final newline.
 	if grammar.Name == "go" && src[len(src)-1] != '\n' {
 		src = append(src, '\n')
+	}
+	if grammar.Name == "move" && moveModule.Match(src) {
+		src = append(moveModule.ReplaceAll(src, []byte("$1{")), '\n', '}', '\n')
 	}
 	l := grammar.Language()
 	tr, err := ts.NewParser(l).ParseStrict(src)
@@ -123,7 +129,7 @@ func (c *checker) declarations(line string, tokens []token) error {
 			continue
 		}
 		name := documentedName(a.value, b.value)
-		if name == "" || !sourceFile(b.value) || !pathChars.MatchString(b.value) || placeholder.MatchString(b.value) {
+		if name == "" || !sourceFile(b.value) || !pathChars.MatchString(strings.ReplaceAll(b.value, " ", "")) || placeholder.MatchString(b.value) {
 			continue
 		}
 		if c.delta != nil {
