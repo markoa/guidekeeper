@@ -119,7 +119,7 @@ func (c *checker) checkPath(p, source string) error {
 			if c.repo.files[name] {
 				files = append(files, name)
 			}
-			if c.repo.dirs[name] || c.repo.ignored(name, strings.HasSuffix(p, "/") || source == "pytest" && !strings.HasSuffix(p, ".py")) {
+			if c.repo.links[name] || c.repo.dirs[name] || c.repo.ignored(name, strings.HasSuffix(p, "/") || source == "pytest" && !strings.HasSuffix(p, ".py")) {
 				valid = true
 			}
 		}

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"path"
 	"strconv"
 	"strings"
 	"time"
@@ -28,12 +29,22 @@ func snapshot(dir, rev string, visit func(*repository) error) error {
 		return err
 	}
 	objects := map[string]string{}
+	links := map[string]string{}
+	var modules []string
 	for row := range bytes.SplitSeq(listing, []byte{0}) {
 		meta, name, ok := strings.Cut(string(row), "\t")
-		if !ok || !strings.HasPrefix(meta, "100") || !fs.ValidPath(name) {
+		if !ok || !fs.ValidPath(name) {
 			continue
 		}
-		objects[name] = strings.Fields(meta)[2]
+		switch {
+		case strings.HasPrefix(meta, "160000 "):
+			modules = append(modules, name)
+		case strings.HasPrefix(meta, "120000 "):
+			links[name] = ""
+			objects[name] = strings.Fields(meta)[2]
+		case strings.HasPrefix(meta, "100"):
+			objects[name] = strings.Fields(meta)[2]
+		}
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
@@ -82,8 +93,31 @@ func snapshot(dir, rev string, visit func(*repository) error) error {
 		return data[:size], nil
 	})
 	r.gitDir = dir
+	for _, name := range modules {
+		r.addDir(name)
+	}
+	for name := range links {
+		data, err := r.read(name)
+		if err != nil {
+			return err
+		}
+		delete(objects, name)
+		if len(data) > 0 && !path.IsAbs(string(data)) {
+			links[name] = path.Join(path.Dir(name), string(data))
+		}
+	}
 	for name := range objects {
 		r.add(name)
+	}
+	// Resolve against this Git tree, never against today's checkout.
+	for name, target := range links {
+		for hops := 0; target != "" && hops < 40; hops++ {
+			if r.files[target] || r.dirs[target] {
+				r.links[name] = true
+				break
+			}
+			target = links[target]
+		}
 	}
 	if err := r.loadIgnores(); err != nil {
 		return err

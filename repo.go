@@ -29,18 +29,23 @@ type config struct {
 
 type repository struct {
 	files, dirs map[string]bool
+	links       map[string]bool // Valid destinations for references, never scanned as documents.
 	read        func(string) ([]byte, error)
 	ignores     []ignoreRule
 	gitDir      string
 }
 
 func newRepository(read func(string) ([]byte, error)) *repository {
-	return &repository{files: map[string]bool{}, dirs: map[string]bool{".": true}, read: read}
+	return &repository{files: map[string]bool{}, dirs: map[string]bool{".": true}, links: map[string]bool{}, read: read}
 }
 
 func (r *repository) add(name string) {
 	r.files[name] = true
-	for parent := path.Dir(name); !r.dirs[parent]; parent = path.Dir(parent) {
+	r.addDir(path.Dir(name))
+}
+
+func (r *repository) addDir(name string) {
+	for parent := name; !r.dirs[parent]; parent = path.Dir(parent) {
 		r.dirs[parent] = true
 	}
 }
@@ -119,16 +124,19 @@ func workingTree(dir string, requireGit bool, visit func(*repository) error) err
 }
 
 func (r *repository) indexGit(root *os.Root) error {
-	data, err := git(r.gitDir, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+	data, err := git(r.gitDir, "ls-files", "-z", "--stage")
+	if err != nil {
+		return err
+	}
+	others, err := git(r.gitDir, "ls-files", "-z", "--others", "--exclude-standard")
 	if err != nil {
 		return err
 	}
 	// A tracked directory can have been replaced with a symlink locally.
 	safe := map[string]bool{".": true}
-	for _, raw := range bytes.Split(data, []byte{0}) {
-		name := string(raw)
+	index := func(name string, submodule bool) error {
 		if !fs.ValidPath(name) {
-			continue
+			return nil
 		}
 		parent := "."
 		for _, part := range strings.Split(name, "/") {
@@ -144,12 +152,42 @@ func (r *repository) indexGit(root *os.Root) error {
 				return err
 			}
 			safe[parent] = err == nil && info.IsDir()
-			if parent == name && err == nil && info.Mode().IsRegular() {
-				r.add(name)
+			if parent == name && err == nil {
+				switch {
+				case info.Mode().IsRegular():
+					r.add(name)
+				case submodule && info.IsDir():
+					r.addDir(name)
+				case info.Mode()&os.ModeSymlink != 0:
+					r.checkLink(root, name)
+				}
+			}
+		}
+		return nil
+	}
+	for row := range bytes.SplitSeq(data, []byte{0}) {
+		meta, name, ok := strings.Cut(string(row), "\t")
+		if ok {
+			if err := index(name, strings.HasPrefix(meta, "160000 ")); err != nil {
+				return err
 			}
 		}
 	}
+	for name := range bytes.SplitSeq(others, []byte{0}) {
+		if err := index(string(name), false); err != nil {
+			return err
+		}
+	}
 	return r.loadIgnores()
+}
+
+// Stat through the confined root. Do not open the target or descend
+// through a directory link while discovering files.
+func (r *repository) checkLink(root *os.Root, name string) {
+	info, err := root.Stat(filepath.FromSlash(name))
+	if err == nil && (info.Mode().IsRegular() || info.IsDir()) {
+		r.links[name] = true
+	}
 }
 
 func (r *repository) walk(root *os.Root) error {
@@ -170,6 +208,8 @@ func (r *repository) walk(root *os.Root) error {
 			if err == nil && info.Mode().IsRegular() {
 				return r.loadIgnore(file)
 			}
+		} else if d.Type()&os.ModeSymlink != 0 {
+			r.checkLink(root, name)
 		} else if d.Type().IsRegular() {
 			r.add(name)
 		}
