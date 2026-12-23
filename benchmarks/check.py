@@ -72,14 +72,34 @@ def source(root):
             return name, candidates[0]
     raise ValueError("no simple declaration found")
 
-def exercise(root, project, sha):
+def verify_audit(project, findings):
+    # Separate cases can share a line. Require a rule and evidence too.
+    count = 0
+    for row in Path(__file__).with_name("static.txt").read_text().splitlines():
+        repo, location, code, evidence = row.split(maxsplit=3)
+        if project != repo:
+            continue
+        name, line = location.rsplit(":", 1)
+        assert any(i["path"] == name and i["line"] == int(line) and
+                   i["code"] == code and evidence in i["message"]
+                   for i in findings), ("missed audit case", row)
+        count += 1
+    return count
+
+def exercise(root, project, sha, branch):
     git(root, "init", "-q")
     url = "https://github.com/" + project + ".git"
+    # Keep GitHub links reproducible even when fetching from a local cache.
+    git(root, "config", "remote.origin.url", url)
     if opts.cache:
         url = str((opts.cache / project.replace("/", "__")).resolve())
     git(root, "fetch", "-q", "--depth=1", url, sha)
     git(root, "checkout", "-q", "--detach", sha)
+    ref = "refs/remotes/origin/" + branch
+    git(root, "update-ref", ref, sha)
+    git(root, "symbolic-ref", "refs/remotes/origin/HEAD", ref)
     original = scan(root)
+    matched = verify_audit(project, original)
     reported = {(i["path"], i["line"]) for i in original if i["code"] == "dead-path"}
     missed = known_breaks.get(project, set()) - reported
     assert not missed, ("missed existing broken paths", missed)
@@ -128,18 +148,18 @@ def exercise(root, project, sha):
         hints.append(hint)
         assert [i for i in findings if i not in planted] == ([] if flags else original)
     assert hints[0] == hints[1], (symbol, hints)
-    return name, symbol, original, hints[0]
+    return name, symbol, original, hints[0], matched
 
 def test(row):
-    project, sha = row.split()
+    project, sha, branch = row.split()
     try:
         with tempfile.TemporaryDirectory() as tmp:
-            name, symbol, original, hint = exercise(Path(tmp), project, sha)
+            name, symbol, original, hint, matched = exercise(Path(tmp), project, sha, branch)
         lines = [f"PASS {project} {name} {symbol} {hint}".rstrip()]
         for i in original:
             lines.append(f"  {i['path']}:{i['line']} {i['code']}  {i['message']}")
         print("\n".join(lines), flush=True)
-        return hint, len(original)
+        return hint, len(original), matched
     except Exception as error:
         print("FAIL", project, repr(error), flush=True)
         return None
@@ -151,8 +171,13 @@ def run_suite(suite):
         results = list(pool.map(test, pins))
     passed = [result for result in results if result is not None]
     print(f"{len(passed)}/{len(pins)} projects passed")
-    print(f"{sum(bool(h) for h, _ in passed)}/{len(passed)} renames suggested in both scans")
-    print(f"Existing findings: {sum(n for _, n in passed)} across {len(passed)} projects")
+    print(f"{sum(bool(h) for h, _, _ in passed)}/{len(passed)} renames suggested in both scans")
+    print(f"Existing findings: {sum(n for _, n, _ in passed)} across {len(passed)} projects")
+    if suite == "apps":
+        matches = sum(n for _, _, n in passed)
+        print(f"{matches}/33 static audit cases matched")
+        if matches != 33:
+            return False
     return len(passed) == len(pins)
 
 if __name__ == "__main__":
