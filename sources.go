@@ -15,7 +15,7 @@ var rootDotfile = regexp.MustCompile(`^/\.[\w.-]+$`)
 // Proposals, historical records and example paths often name files
 // that aren't meant to exist in the working tree.
 var historicalDoc = regexp.MustCompile(`(?i)(?:changelog|release[-_ ]?notes|\b20\d\d-\d\d-\d\d\b)`)
-var hypothetical = regexp.MustCompile(`(?i)\b(?:example|create|created|deleted|removed|renamed|split|scaffold|proposed)\b|\(new\)`)
+var hypothetical = regexp.MustCompile(`(?i)\b(?:example|deleted|removed|renamed|split|scaffold|proposed)\b|(?:^|\s)create[d]?\b|\(new\)`)
 
 func (c *checker) sourceReference(t token, tokens []token) string {
 	p := t.value
