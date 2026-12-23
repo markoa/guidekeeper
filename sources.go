@@ -87,3 +87,19 @@ func (c *checker) dependencyReference(t token) (bool, error) {
 	deps, err := c.repo.packageDependencies(manifest)
 	return deps[m[1]], err
 }
+
+// Some contributors work from a public export of a larger repository.
+// Only use an explicit exclusion in the same guide.
+var excludedDirectory = regexp.MustCompile("(?i)`([\\w./-]+/)` +\\(excluded from [^)]*\\b(?:export|mirror|distribution)\\b")
+
+func excludedDirectories(blocks []block) []string {
+	var dirs []string
+	for _, b := range blocks {
+		if b.kind == proseBlock && agentGuide(b.doc) {
+			for _, m := range excludedDirectory.FindAllStringSubmatch(b.text, -1) {
+				dirs = append(dirs, m[1])
+			}
+		}
+	}
+	return dirs
+}

@@ -27,22 +27,23 @@ type checker struct {
 	selected []passage
 	linked   map[string]bool
 	options
-	scoped      map[string]bool
-	missing     map[issue][]string
-	conventions []convention
-	repo        *repository
-	cfg         config
-	issues      []issue
-	doc         string
-	line        int
-	rules       []ruleGlob
-	github      *string
-	defaults    map[string]fallback
-	projects    map[string]map[string]bool
-	sections    map[string]map[string]bool
-	declared    map[string]declarationSet
-	npmScopes   []npmScope
-	scripts     map[string]map[string]bool
+	scoped       map[string]bool
+	missing      map[issue][]string
+	conventions  []convention
+	repo         *repository
+	cfg          config
+	issues       []issue
+	doc          string
+	line         int
+	rules        []ruleGlob
+	github       *string
+	defaults     map[string]fallback
+	projects     map[string]map[string]bool
+	sections     map[string]map[string]bool
+	declared     map[string]declarationSet
+	npmScopes    []npmScope
+	excludedDirs []string
+	scripts      map[string]map[string]bool
 }
 
 func (c *checker) report(code, message string) {
@@ -88,6 +89,7 @@ func (c *checker) check() error {
 		}
 		blocks, rules := markdown(doc, data)
 		c.doc, c.rules = doc, rules
+		c.excludedDirs = excludedDirectories(blocks)
 		c.npmScopes = c.scriptLocations(blocks)
 		for _, rule := range rules {
 			c.line = rule.line
@@ -141,9 +143,9 @@ func (c *checker) sortIssues() {
 	c.issues = slices.Compact(c.issues)
 }
 
-func (c *checker) checkLine(line string, shell bool) error {
+func (c *checker) checkLine(line string, b block) error {
 	guide := agentGuide(c.doc)
-	if shell {
+	if b.kind == shellBlock {
 		if guide {
 			if err := c.playwright(line, nil, true); err != nil {
 				return err
@@ -200,6 +202,9 @@ func (c *checker) checkLine(line string, shell bool) error {
 		return err
 	}
 	for _, m := range link.FindAllStringSubmatch(prose, -1) {
+		if b.planned {
+			continue
+		}
 		if err := c.checkPath(m[1], "link"); err != nil {
 			return err
 		}

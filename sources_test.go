@@ -35,3 +35,17 @@ func TestDependencyAttribution(t *testing.T) {
 	})
 	expectIssues(t, dir, "AGENTS.md:2 dead-path", "AGENTS.md:3 dead-path", "AGENTS.md:4 dead-path", "AGENTS.md:5 dead-path")
 }
+
+func TestRepositoryLayouts(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"lib/main.go":          "",
+		"nested/lib/client.go": "",
+		"nested/doc/AGENTS.md": "See `lib/client.go`.\nRead `./lib/client.go`.\nRead `lib/wrong.go`.\n" +
+			"[secret](docs/private/api.md)\n`docs/private/` (excluded from the public export)\n" +
+			"[public](docs/public/api.md)\n",
+		"docs/guide.md": "## Planned\n\n[example](example.go)\n\n## Current\n\n[required](active.go)\n",
+		"AGENTS.md":     "[secret](docs/private/api.md)\n",
+	})
+	expectIssues(t, dir, "AGENTS.md:1 dead-path", "docs/guide.md:7 dead-path",
+		"nested/doc/AGENTS.md:2 dead-path", "nested/doc/AGENTS.md:3 dead-path", "nested/doc/AGENTS.md:6 dead-path")
+}

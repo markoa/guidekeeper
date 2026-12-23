@@ -119,7 +119,21 @@ func (c *checker) checkPath(p, source string) error {
 	if source == "link" && (!localFile(p) || siteVariable.MatchString(p)) {
 		return nil
 	}
+	if source == "inline" || source == "link" {
+		for _, dir := range c.excludedDirs {
+			if strings.HasPrefix(p, dir) {
+				return nil
+			}
+		}
+	}
 	options := candidates(c.doc, p, source)
+	// Nested packages may use package-relative paths in agent guides.
+	// Explicit ./ and ../ references are still document-relative.
+	if source == "inline" && agentGuide(c.doc) && !strings.HasPrefix(p, ".") {
+		for dir := path.Dir(path.Dir(c.doc)); dir != "."; dir = path.Dir(dir) {
+			options = append(options, path.Join(dir, p))
+		}
+	}
 	if source == "link" {
 		if len(options) == 0 || c.repo.docPage(options[0]) {
 			return nil

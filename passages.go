@@ -89,7 +89,7 @@ func (c *checker) checkBlock(b block) error {
 			}
 			continue
 		}
-		if err := c.checkLine(line, b.kind == shellBlock); err != nil {
+		if err := c.checkLine(line, b); err != nil {
 			return err
 		}
 	}
