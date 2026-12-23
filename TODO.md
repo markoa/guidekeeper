@@ -70,17 +70,20 @@
 - [x] [Record matches, misses, out-of-scope claims and false alarms](VALIDATION.md#50-more-end-user-apps)
       for the 45 comparison apps.
 
-### Follow up on the [45-app review](benchmarks/product-audit.md)
+### Static checks from the [45-app review](benchmarks/product-audit.md)
 
-- [ ] Resolve Cursor's `mdc:` links. Keep the nine broken targets in
-      Maybe and stop flagging the 65 that exist.
-- [ ] Distinguish paths in old plans and proposals from links readers can
-      follow. Keep the three broken links in Spree's plans.
-- [ ] Check same-repo GitHub links to `.gjs` files and quoted paths with
-      spaces. Cover Discourse and Jellyfin.
-- [ ] Compare documented choices with workflow inputs in Spotube.
-      Check whether Koel's retired script can be recognized without
-      running it.
+- [ ] Pin all 25 misses and reject the 121 false alarms before making
+      changes. Protect all 29 confirmed and two uncertain findings.
+- [ ] Fix Cursor links, examples, historical paths, proposals, generated
+      files and references to other checkouts. Keep broken links visible.
+- [ ] Check five path claims, including test commands and negative globs.
+- [ ] Compare nine version claims with package and build settings.
+- [ ] Check three renamed environment variables and one retired script.
+- [ ] Check two Compose commands, two development settings and three
+      workflow claims against the files they describe.
+- [ ] Rerun the 200 routine projects. Review new findings individually
+      and keep the five holdouts separate.
+
 - [ ] Test semantic review against API and permission claims in Maybe
       and FreshRSS. Track files outside the default scan separately.
 
