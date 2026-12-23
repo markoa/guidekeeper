@@ -9,7 +9,7 @@
 - [x] Check Markdown links, imports, globs, and line ranges. Cover nested
       guides, ignore rules, generated files, placeholders, and symlinks.
 - [x] Read literal commands from guides and check the nearest manifest.
-- [ ] Check each literal pytest target without running the tests.
+- [x] Check each literal pytest target without running the tests.
 - [ ] Check declarations in named files with Tree-sitter.
 - [ ] Report conflicting instructions as advice only.
 - [ ] Suggest destinations for files and test directories moved in Git.

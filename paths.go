@@ -84,7 +84,7 @@ func (c *checker) checkPath(p, source string) error {
 	if loc != nil {
 		p = loc[1]
 	}
-	if p == "" || p == "." || p == ".." || strings.HasPrefix(p, "/") || strings.Contains(p, "://") || placeholder.MatchString(p) || !pathChars.MatchString(p) {
+	if p == "" || p == "." || p == ".." || strings.HasPrefix(p, "/") || strings.Contains(p, "://") || placeholder.MatchString(p) || (source != "pytest" && !pathChars.MatchString(p)) {
 		return nil
 	}
 	if source == "link" && !localFile(p) {
@@ -103,7 +103,7 @@ func (c *checker) checkPath(p, source string) error {
 			if c.repo.files[name] {
 				files = append(files, name)
 			}
-			if c.repo.dirs[name] || c.repo.ignored(name, strings.HasSuffix(p, "/")) {
+			if c.repo.dirs[name] || c.repo.ignored(name, strings.HasSuffix(p, "/") || source == "pytest" && !strings.HasSuffix(p, ".py")) {
 				valid = true
 			}
 		}
@@ -129,6 +129,8 @@ func (c *checker) checkPath(p, source string) error {
 			}
 		}
 		c.report("dead-glob", p+" matches no files")
+	} else if source == "pytest" {
+		c.report("dead-test-path", "pytest target "+p+" does not exist")
 	} else {
 		c.report("dead-path", p+" does not exist")
 	}
