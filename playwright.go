@@ -97,7 +97,7 @@ func playwrightProjects(file string, src []byte) map[string]bool {
 	if len(src) == 0 {
 		return nil
 	}
-	lang := grammars[path.Ext(file)]()
+	lang := languages[path.Ext(file)].Language()
 	tr, err := ts.NewParser(lang).Parse(src)
 	if err != nil || tr == nil {
 		return nil

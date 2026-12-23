@@ -2,18 +2,11 @@ package main
 
 import (
 	"bytes"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 
 	ts "github.com/odvcencio/gotreesitter"
-	golang "github.com/odvcencio/gotreesitter/grammars/go"
-	"github.com/odvcencio/gotreesitter/grammars/javascript"
-	"github.com/odvcencio/gotreesitter/grammars/python"
-	"github.com/odvcencio/gotreesitter/grammars/rust"
-	"github.com/odvcencio/gotreesitter/grammars/tsx"
-	"github.com/odvcencio/gotreesitter/grammars/typescript"
 	"github.com/pmezard/go-difflib/difflib"
 )
 
@@ -28,32 +21,44 @@ func set(words string) map[string]bool {
 var decls = set("function_declaration function_signature generator_function_declaration function_definition function_item method_declaration method_definition method_signature abstract_method_signature class_declaration abstract_class_declaration class_definition interface_declaration type_alias_declaration enum_declaration type_spec type_item struct_item enum_item trait_item union_item const_item static_item const_spec var_spec variable_declarator")
 var ids = set("identifier type_identifier field_identifier property_identifier constant shorthand_property_identifier_pattern")
 
-var grammars = map[string]func() *ts.Language{
-	".ts": typescript.Language, ".tsx": tsx.Language,
-	".js": javascript.Language, ".mjs": javascript.Language, ".cjs": javascript.Language, ".jsx": javascript.Language,
-	".py": python.Language, ".go": golang.Language, ".rs": rust.Language,
-}
-
 func symbols(file string, src []byte, strict bool) map[string]bool {
-	grammar := grammars[filepath.Ext(file)]
+	grammar := languageFor(file, src)
 	if grammar == nil || len(src) == 0 || bytes.IndexByte(src, 0) >= 0 {
 		return nil
 	}
 	// Go inserts a semicolon at EOF even without a final newline.
-	if filepath.Ext(file) == ".go" && src[len(src)-1] != '\n' {
+	if grammar.Name == "go" && src[len(src)-1] != '\n' {
 		src = append(src, '\n')
 	}
-	l := grammar()
-	tr, err := ts.NewParser(l).Parse(src)
-	if err != nil || tr == nil {
+	l := grammar.Language()
+	tr, err := ts.NewParser(l).ParseStrict(src)
+	if tr != nil {
+		defer tr.Release()
+	}
+	if err != nil || tr == nil || tr.RootNode() == nil || (strict && tr.RootNode().HasError()) {
 		return nil
 	}
-	defer tr.Release()
-	if strict && tr.RootNode().HasError() {
+	tagger, err := ts.NewTagger(l, definitionQuery(grammar))
+	if err != nil {
 		return nil
 	}
 	names := map[string]bool{}
-	todo := []*ts.Node{tr.RootNode()}
+	for _, tag := range tagger.TagTree(tr) {
+		if strings.HasPrefix(tag.Kind, "definition.") && tag.Name != "" {
+			names[tag.Name] = true
+		}
+	}
+	// Preserve declarations such as arrow functions and Python assignments
+	// that the original six parsers recognized beyond the tag queries.
+	switch grammar.Name {
+	case "go", "javascript", "python", "rust", "typescript", "tsx":
+		collectDeclarations(tr.RootNode(), l, src, names)
+	}
+	return names
+}
+
+func collectDeclarations(root *ts.Node, l *ts.Language, src []byte, names map[string]bool) {
+	todo := []*ts.Node{root}
 	for len(todo) > 0 {
 		n := todo[len(todo)-1]
 		todo = todo[:len(todo)-1]
@@ -75,7 +80,6 @@ func symbols(file string, src []byte, strict bool) map[string]bool {
 			names[string(src[name.StartByte():name.EndByte()])] = true
 		}
 	}
-	return names
 }
 
 var symbolName = regexp.MustCompile(`^([A-Za-z_]\w*)(?:\(\))?$`)
@@ -94,7 +98,7 @@ func (c *checker) declarations(line string, tokens []token) error {
 			continue
 		}
 		match := symbolName.FindStringSubmatch(a.value)
-		if match == nil || grammars[filepath.Ext(b.value)] == nil || !pathChars.MatchString(b.value) || placeholder.MatchString(b.value) {
+		if match == nil || !sourceFile(b.value) || !pathChars.MatchString(b.value) || placeholder.MatchString(b.value) {
 			continue
 		}
 		name := match[1]

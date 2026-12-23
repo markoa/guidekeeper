@@ -2,7 +2,6 @@ package main
 
 import (
 	"maps"
-	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -42,7 +41,7 @@ func workingChanges(r *repository, base string, diff []change) (*changeSet, erro
 // Include both sides of a rename or deletion when resolving an old name.
 func (s *changeSet) indexChanged(r *repository) error {
 	for file := range s.files {
-		if !r.files[file] || grammars[path.Ext(file)] == nil {
+		if !r.files[file] || !sourceFile(file) {
 			continue
 		}
 		data, err := r.read(file)

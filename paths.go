@@ -29,7 +29,7 @@ func localFile(p string) bool {
 	case "Makefile", "justfile", "Dockerfile", "LICENSE":
 		return true
 	}
-	return slices.Contains(extensions, strings.TrimPrefix(strings.ToLower(path.Ext(p)), "."))
+	return sourceFile(p) || slices.Contains(extensions, strings.TrimPrefix(strings.ToLower(path.Ext(p)), "."))
 }
 
 func (c *checker) explicit(t token) bool {
