@@ -21,14 +21,14 @@
 
 ## Language coverage
 
-- [ ] Enable the 71 grammars with definition queries that pass the
+- [x] Enable the 71 grammars with definition queries that pass the
       dependency's license filter. Exclude jq and Nim from the 73 candidates.
-- [ ] Check definitions and rename suggestions in guides and PRs.
+- [x] Check definitions and rename suggestions in guides and PRs.
       Skip ambiguous or incomplete parses.
-- [ ] Test each grammar with a real declaration and a missing name.
-- [ ] Strip debug info from distribution builds and verify the embedded
+- [x] Test each grammar with a real declaration and a missing name.
+- [x] Strip debug info from distribution builds and verify the embedded
       grammar set, including the GitHub Action.
-- [ ] Rerun the 48 pinned projects and compare results with the baseline.
+- [x] Rerun the 48 pinned projects and [compare results](VALIDATION.md#language-coverage) with the baseline.
 
 ## App benchmarks
 

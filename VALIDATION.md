@@ -1,5 +1,29 @@
 # Validating Guidekeeper
 
+## Language coverage
+
+The [language tests](languages_test.go) cover 71 grammars with 88 small
+source files. Each guide names one real declaration and one missing name.
+A second test renames each declaration in the source alone. `--diff`
+reported all 88 changes and suggested the new names. These examples test
+simple renames. They don't cover every kind of declaration.
+
+We ran the [48-project benchmark](#planted-breaks-in-48-projects) again
+at `e54dade`. All 92 reports from `8a65676` matched, including 82 confirmed
+reports, eight false alarms and two unverified links. The results for
+planted changes and unchanged references also stayed the same.
+
+Of the 73 grammars with definition queries in gotreesitter v0.59.0, the
+[license audit](https://github.com/odvcencio/gotreesitter/blob/v0.59.0/docs/licensing.md)
+flags jq and Nim as copyleft. We excluded both. Caddy and disassembly
+are also excluded. We checked the actual [embedded tables](benchmarks/grammars.py)
+on Linux, macOS and Windows builds for amd64 and arm64. All six contained
+exactly the 71 selected grammars. Only macOS arm64 ran natively.
+
+On macOS arm64 with Go 1.26.6, the new binary measured 32.4 MiB with
+debug info and 25.3 MiB stripped. The previous unstripped build was
+24.2 MiB.
+
 ## False alarms after the audit
 
 We compared `bfb0e6a` and `b52235f` on the same 48 untouched checkouts.
@@ -220,9 +244,10 @@ Python 3 and Git to fetch and edit temporary clones. It never runs project code.
 
 ```sh
 make test
-go vet ./...
-go test -race ./...
+make vet
+go test -race -tags "$(cat grammar.tags)" ./...
 make build
+python3 benchmarks/grammars.py ./guidekeeper
 python3 benchmarks/check.py ./guidekeeper
 ```
 

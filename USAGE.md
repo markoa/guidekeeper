@@ -31,6 +31,31 @@ Guidekeeper checks declarations in that file. If the name is missing,
 it suggests a similar name when there's one clear match. It skips names
 listed in `ignore_symbols`. A bare mention like `OpenSession()` stays quiet.
 
+## Supported languages
+
+Guidekeeper uses [71 Tree-sitter grammars](grammar.tags) to check named
+declarations. The [language tests](languages_test.go) show an example for
+each grammar. Support varies by syntax. For example, a guide can say
+“`Accounts.create_user/1` is defined in `lib/accounts.ex`.” Guidekeeper
+looks for `create_user` in that file. It doesn't check the module or arity.
+
+Guidekeeper skips declaration checks when parsing fails or it can’t tell
+Objective-C from MATLAB in a `.m` file.
+Path and link checks still run. Command checks depend on the build tool.
+
+## Building from source
+
+Use `make build` for a local binary or `make install` to put it on Go's
+install path. Both strip debug info. For a build with debugging symbols,
+run this from the checkout in a POSIX shell.
+
+```sh
+go build -tags "$(cat grammar.tags)" .
+```
+
+The CLI entry point requires the subset and license flags in
+`grammar.tags`. Plain `go build .` and `go install .` omit those flags.
+
 ## Optional review
 
 ```sh
