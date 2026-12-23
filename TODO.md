@@ -1,5 +1,26 @@
 # Guidekeeper
 
+## Before shipping v0.1.0
+
+- [ ] Compare the frozen checker with the original baseline on all five
+      holdout apps. Check the blind reviews and verify every report.
+- [ ] Review the diagnostics a developer sees locally and in a pull
+      request. Make sure each one points to the problem and explains
+      what to check.
+- [ ] Try a clean install and a minimal GitHub Actions workflow in a
+      fresh repository. Verify that a code-only change breaks the check
+      and correcting the guide makes it pass.
+- [ ] Show one real example in the README, from stale instruction to
+      fix. Keep the opening and the quick start short.
+- [ ] Package the release with checksums and a pinned GitHub Action.
+      Test the release artifacts before publishing v0.1.0.
+
+## After shipping
+
+- [ ] Try Guidekeeper on SuperPlane and Operately for a few weeks.
+      Record which PR findings led to a fix, which were noise and what
+      reviewers caught that Guidekeeper missed.
+
 ## First Go version
 
 - [x] Write down how the CLI should work in the README.
@@ -160,4 +181,3 @@ Can an agent follow both instructions while doing the same task?
 ## Later
 
 - [ ] Test native builds on Linux, macOS, and Windows, on amd64 and arm64.
-- [ ] Package releases with checksums and offer a pinned GitHub Action.
