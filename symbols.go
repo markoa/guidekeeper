@@ -25,10 +25,15 @@ var ids = set("identifier type_identifier field_identifier property_identifier c
 // Move 2024 lets a single module run to EOF. The grammar expects braces.
 var moveModule = regexp.MustCompile(`(?m)^([ \t]*module[ \t]+\w+::\w+[ \t]*);`)
 
-func symbols(file string, src []byte, strict bool) map[string]bool {
+type declarationSet struct {
+	names   map[string]bool
+	partial []byte
+}
+
+func symbols(file string, src []byte) declarationSet {
 	grammar := languageFor(file, src)
 	if grammar == nil || len(src) == 0 || bytes.IndexByte(src, 0) >= 0 {
-		return nil
+		return declarationSet{}
 	}
 	// Go inserts a semicolon at EOF even without a final newline.
 	if grammar.Name == "go" && src[len(src)-1] != '\n' {
@@ -42,12 +47,12 @@ func symbols(file string, src []byte, strict bool) map[string]bool {
 	if tr != nil {
 		defer tr.Release()
 	}
-	if err != nil || tr == nil || tr.RootNode() == nil || (strict && tr.RootNode().HasError()) {
-		return nil
+	if err != nil || tr == nil || tr.RootNode() == nil {
+		return declarationSet{}
 	}
 	tagger, err := ts.NewTagger(l, definitionQuery(grammar))
 	if err != nil {
-		return nil
+		return declarationSet{}
 	}
 	names := map[string]bool{}
 	for _, tag := range tagger.TagTree(tr) {
@@ -61,7 +66,11 @@ func symbols(file string, src []byte, strict bool) map[string]bool {
 	case "go", "javascript", "python", "rust", "typescript", "tsx":
 		collectDeclarations(tr.RootNode(), l, src, names)
 	}
-	return names
+	result := declarationSet{names: names}
+	if tr.RootNode().HasError() {
+		result.partial = src
+	}
+	return result
 }
 
 func collectDeclarations(root *ts.Node, l *ts.Language, src []byte, names map[string]bool) {
@@ -150,13 +159,19 @@ func (c *checker) declarations(line string, tokens []token) error {
 			if err != nil {
 				return err
 			}
-			c.declared[file] = symbols(file, data, true)
+			c.declared[file] = symbols(file, data)
 		}
-		if names := c.declared[file]; names != nil && !names[name] {
-			c.report("dead-symbol", name+" not declared in "+file)
-			if suggestion := closestSymbol(name, names, c.cfg.IgnoreSymbols); suggestion != "" {
-				c.issues[len(c.issues)-1].Hint = "did you mean " + suggestion + "?"
-			}
+		set := c.declared[file]
+		if set.names == nil || set.names[name] {
+			continue
+		}
+		suggestion := set.rename(name, c.cfg.IgnoreSymbols)
+		if set.partial != nil && suggestion == "" {
+			continue
+		}
+		c.report("dead-symbol", name+" not declared in "+file)
+		if suggestion != "" {
+			c.issues[len(c.issues)-1].Hint = "did you mean " + suggestion + "?"
 		}
 	}
 	return nil
@@ -164,13 +179,21 @@ func (c *checker) declarations(line string, tokens []token) error {
 
 // A near tie is ambiguous. For example, test_it and test_it2V2 are
 // both plausible replacements for test_it2.
-func closestSymbol(name string, names map[string]bool, ignored []string) string {
-	const minSimilarity = 0.62
+func (set declarationSet) rename(name string, ignored []string) string {
+	minSimilarity := 0.62
+	if set.partial != nil {
+		// A recovered tree can miss declarations. Require both a close
+		// replacement and the absence of even a textual use of the old name.
+		if regexp.MustCompile(`(^|[^\w])` + regexp.QuoteMeta(name) + `([^\w]|$)`).Match(set.partial) {
+			return ""
+		}
+		minSimilarity = 0.8
+	}
 	const minLead = 0.05
 	var best string
 	var score, second float64
 	matcher := difflib.NewMatcher(nil, strings.Split(name, ""))
-	for candidate := range names {
+	for candidate := range set.names {
 		if slices.Contains(ignored, candidate) {
 			continue
 		}

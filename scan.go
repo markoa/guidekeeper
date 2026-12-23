@@ -39,7 +39,7 @@ type checker struct {
 	defaults    map[string]fallback
 	projects    map[string]map[string]bool
 	sections    map[string]map[string]bool
-	declared    map[string]map[string]bool
+	declared    map[string]declarationSet
 	npmScopes   []npmScope
 	scripts     map[string]map[string]bool
 }
@@ -78,7 +78,7 @@ func (c *checker) check() error {
 	}
 	c.cfg = cfg
 	c.missing = make(map[issue][]string)
-	c.declared = make(map[string]map[string]bool)
+	c.declared = make(map[string]declarationSet)
 	c.scripts = make(map[string]map[string]bool)
 	for _, doc := range docs {
 		data, err := c.repo.read(doc)

@@ -15,7 +15,7 @@ func TestGrammars(t *testing.T) {
 		"a.go":   "package main\nfunc Client() {}\ntype Token struct{}",
 		"a.rs":   "pub enum Client { Expired }",
 	} {
-		names := symbols(file, []byte(code), true)
+		names := symbols(file, []byte(code)).names
 		if !names["Client"] || names["Missing"] {
 			t.Errorf("%s: %v", file, names)
 		}
@@ -112,4 +112,15 @@ func TestDeclarationsInProjectSources(t *testing.T) {
 			"`Error.kt` defines `OldException`.\n`oracle.move` defines `old_name`.\n",
 	})
 	expectIssues(t, dir, "AGENTS.md:4 dead-symbol", "AGENTS.md:5 dead-symbol", "AGENTS.md:6 dead-symbol")
+}
+
+func TestRenamesWithPartialSyntax(t *testing.T) {
+	// SQLite accepts AUTOINCREMENT. The SQL grammar does not.
+	dir := fixture(t, map[string]string{
+		"db.sql": "CREATE TABLE customers (id INTEGER PRIMARY KEY AUTOINCREMENT);\n",
+		"AGENTS.md": "`db.sql` defines `customers`.\n`db.sql` defines `customer`.\n`db.sql` defines `orders`.\n" +
+			"`other.sql` defines `customer`.\n",
+		"other.sql": "CREATE TABLE customers (customer INTEGER PRIMARY KEY AUTOINCREMENT);\n",
+	})
+	expectIssues(t, dir, "AGENTS.md:2 dead-symbol")
 }

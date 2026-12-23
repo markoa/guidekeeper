@@ -48,7 +48,7 @@ func (s *changeSet) indexChanged(r *repository) error {
 		if err != nil {
 			return err
 		}
-		for name := range symbols(file, data, false) {
+		for name := range symbols(file, data).names {
 			s.symbols[name] = append(s.symbols[name], file)
 		}
 	}
