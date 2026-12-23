@@ -137,6 +137,11 @@ func (c *checker) checkPath(p, source string) error {
 	if valid || len(files) > 0 {
 		return nil
 	}
+	if source == "inline" && !glob && loc == nil {
+		if found, err := c.goReference(options); found || err != nil {
+			return err
+		}
+	}
 	if glob {
 		if strings.HasPrefix(p, "**/") {
 			for _, other := range c.rules {
