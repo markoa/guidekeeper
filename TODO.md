@@ -15,7 +15,7 @@
 - [x] Suggest destinations for files and test directories moved in Git.
 - [ ] Compare findings with the Python checker on shared fixtures and
       the pinned pyflow, Operately, and SuperPlane revisions.
-- [ ] Compare the merge base with HEAD. Catch code-only breaks and leave
+- [x] Compare the merge base with HEAD. Catch code-only breaks and leave
       existing problems out of the report.
 - [ ] Run the README examples and record what was tested and what was missed.
 

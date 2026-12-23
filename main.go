@@ -19,6 +19,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("guidekeeper", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	var opts options
+	flags.StringVar(&opts.diff, "diff", "", "report new issues from the merge base of REF to HEAD")
 	flags.BoolVar(&opts.broad, "broad", false, "also check ambiguous paths, commands and unqualified symbols")
 	version := flags.Bool("version", false, "print the build version")
 	root := flags.String("root", ".", "directory to check")

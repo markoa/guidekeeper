@@ -49,3 +49,35 @@ func TestRenames(t *testing.T) {
 		t.Fatal("scan wrote to checkout")
 	}
 }
+
+func TestPullRequest(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"AGENTS.md": "Read `./already.md`.\nRead `./guide.md`.\n`run()` is defined in `./src/app.py`.\nRun `npm run test`.",
+		"guide.md":  "original", "src/app.py": "def run(): pass\n", "package.json": `{"scripts":{"test":"ok"}}`,
+	})
+	gitTest(t, dir, "init", "-qb", "main")
+	commit(t, dir)
+	gitTest(t, dir, "branch", "topic")
+	writeFile(t, filepath.Join(dir, "already.md"), "fixed on main only")
+	commit(t, dir)
+	gitTest(t, dir, "checkout", "-q", "topic")
+	gitTest(t, dir, "mv", "guide.md", "new.md")
+	writeFile(t, filepath.Join(dir, "src/app.py"), "def changed(): pass\n")
+	writeFile(t, filepath.Join(dir, "package.json"), "{}")
+	commit(t, dir)
+	writeFile(t, filepath.Join(dir, "AGENTS.md"), "uncommitted")
+	opts := options{diff: "main"}
+	got, err := inspect(dir, opts)
+	if err != nil || len(got) != 3 || got[0].Hint == "" || got[1].Code != "dead-symbol" || got[2].Code != "dead-command" {
+		t.Fatalf("%+v %v", got, err)
+	}
+	writeFile(t, filepath.Join(dir, "AGENTS.md"), "# More\n\nRead `./already.md`.\nRead `./new.md`.")
+	commit(t, dir)
+	got, err = inspect(dir, opts)
+	if err != nil || len(got) != 0 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if _, err := inspect(dir, options{diff: "--help"}); err == nil {
+		t.Fatal("invalid ref accepted")
+	}
+}

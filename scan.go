@@ -15,7 +15,10 @@ type issue struct {
 	Severity string `json:"severity"`
 }
 
-type options struct{ broad bool }
+type options struct {
+	broad bool
+	diff  string
+}
 type checker struct {
 	options
 	global      map[string]string
@@ -41,6 +44,9 @@ func scan(dir string) ([]issue, error) {
 }
 
 func inspect(dir string, opts options) ([]issue, error) {
+	if opts.diff != "" {
+		return compare(dir, opts)
+	}
 	var issues []issue
 	err := workingTree(dir, func(r *repository) error {
 		c := checker{repo: r, options: opts, issues: []issue{}}
