@@ -16,14 +16,15 @@ type issue struct {
 }
 
 type checker struct {
-	repo     *repository
-	cfg      config
-	issues   []issue
-	doc      string
-	line     int
-	rules    []ruleGlob
-	declared map[string]map[string]bool
-	scripts  map[string]map[string]bool
+	conventions []convention
+	repo        *repository
+	cfg         config
+	issues      []issue
+	doc         string
+	line        int
+	rules       []ruleGlob
+	declared    map[string]map[string]bool
+	scripts     map[string]map[string]bool
 }
 
 func (c *checker) report(code, message string) {
@@ -87,6 +88,7 @@ func (c *checker) checkLine(line string, shell bool) error {
 		}
 		return nil
 	}
+	c.checkConvention(line)
 	tokens := inlineCode(line)
 	if err := c.declarations(line, tokens); err != nil {
 		return err

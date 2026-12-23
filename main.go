@@ -41,15 +41,21 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "guidekeeper:", err)
 		return 2
 	}
-	if len(issues) > 0 {
-		return 1
+	for _, i := range issues {
+		if i.Severity != "advisory" {
+			return 1
+		}
 	}
 	return 0
 }
 
 func writeText(w io.Writer, issues []issue) error {
 	for _, i := range issues {
-		if _, err := fmt.Fprintf(w, "%s:%d  %-14s  %s\n", i.Path, i.Line, i.Code, i.Message); err != nil {
+		label := i.Code
+		if i.Severity == "advisory" {
+			label += " (advisory)"
+		}
+		if _, err := fmt.Fprintf(w, "%s:%d  %-14s  %s\n", i.Path, i.Line, label, i.Message); err != nil {
 			return err
 		}
 	}
