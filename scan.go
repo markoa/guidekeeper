@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"cmp"
 	"slices"
 	"strings"
@@ -27,24 +28,25 @@ type checker struct {
 	selected []passage
 	linked   map[string]bool
 	options
-	scoped       map[string]bool
-	missing      map[issue][]string
-	conventions  []convention
-	repo         *repository
-	cfg          config
-	issues       []issue
-	doc          string
-	line         int
-	rules        []ruleGlob
-	github       *string
-	defaults     map[string]fallback
-	environment  map[string]string
-	projects     map[string]map[string]bool
-	sections     map[string]map[string]bool
-	declared     map[string]declarationSet
-	npmScopes    []npmScope
-	excludedDirs []string
-	scripts      map[string]map[string]bool
+	scoped          map[string]bool
+	missing         map[issue][]string
+	conventions     []convention
+	repo            *repository
+	cfg             config
+	issues          []issue
+	doc             string
+	line            int
+	rules           []ruleGlob
+	github          *string
+	defaults        map[string]fallback
+	environment     map[string]string
+	projects        map[string]map[string]bool
+	sections        map[string]map[string]bool
+	declared        map[string]declarationSet
+	npmScopes       []npmScope
+	excludedDirs    []string
+	composeManifest string
+	scripts         map[string]map[string]bool
 }
 
 func (c *checker) report(code, message string) {
@@ -92,6 +94,10 @@ func (c *checker) check() error {
 		c.doc, c.rules = doc, rules
 		c.excludedDirs = excludedDirectories(blocks)
 		c.npmScopes = c.scriptLocations(blocks)
+		c.composeManifest = ""
+		if bytes.Contains(data, []byte("compose ")) {
+			c.composeManifest = c.repo.composeFile(data)
+		}
 		for _, rule := range rules {
 			c.line = rule.line
 			if c.delta != nil {
@@ -105,6 +111,11 @@ func (c *checker) check() error {
 			var intro block
 			if i > 0 {
 				intro = blocks[i-1]
+			}
+			if b.kind == proseBlock && !b.noncurrent {
+				if err := c.workflowPin(b); err != nil {
+					return err
+				}
 			}
 			if err := c.checkDefault(b, intro); err != nil {
 				return err
@@ -147,6 +158,9 @@ func (c *checker) sortIssues() {
 func (c *checker) checkLine(line, previous string, b block) error {
 	guide := agentGuide(c.doc)
 	if b.kind == shellBlock {
+		if err := c.compose(line); err != nil {
+			return err
+		}
 		if err := c.rubyBuild(line); err != nil {
 			return err
 		}
@@ -171,7 +185,10 @@ func (c *checker) checkLine(line, previous string, b block) error {
 			return err
 		}
 	}
-	if agentGuide(c.doc) && !b.noncurrent {
+	if guide && !b.noncurrent {
+		if err := c.workflowClaims(line); err != nil {
+			return err
+		}
 		if err := c.gradleVersion(line); err != nil {
 			return err
 		}

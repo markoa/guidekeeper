@@ -350,3 +350,9 @@ confirmed koel/koel .github/copilot-instructions.md:163 retired-script script 'd
 confirmed koel/koel AGENTS.md:24 retired-script script 'dev' in package.json only prints a removal notice
 confirmed koel/koel AGENTS.md:149 retired-script script 'dev' in package.json only prints a removal notice
 confirmed benbusby/whoogle-search README.md:494 dead-env documented WHOOGLE_TOR_PASS, app/request.py reads WHOOGLE_TOR_USE_PASS instead
+confirmed maybe-finance/maybe docs/hosting/docker.md:157 compose-build compose.example.yml only declares images, no services have a build context
+confirmed maybe-finance/maybe docs/hosting/docker.md:173 compose-build compose.example.yml only declares images, no services have a build context
+confirmed maybe-finance/maybe docs/hosting/docker.md:174 dead-service app is not a service in compose.example.yml
+confirmed KRTirtho/spotube AGENTS.md:131 workflow-choices release_type also accepts beta in .github/workflows/spotube-release-binary.yml
+confirmed KRTirtho/spotube AGENTS.md:132 dead-job prepare-deps is not a job in .github/workflows
+confirmed KRTirtho/spotube README.md:63 dead-workflow-name COMPOSE_WEBVIEW_COMMIT is not present in .github/workflows/spotube-release-binary.yml
