@@ -25,23 +25,25 @@
 - [x] [Audit the same apps independently](VALIDATION.md#independent-audit)
       and separate missed checks from files outside the default scan.
 
-### 33 static checks from the [independent review](benchmarks/audit.md)
+### 33 static cases from the [independent review](benchmarks/audit.md)
 
-- [ ] Check 12 WeKan links to missing sections. Cover duplicate headings,
+- [x] Check 12 WeKan links to missing sections. Cover duplicate headings,
       explicit anchors, links within a page and links between pages.
-- [ ] Resolve four GitHub file links against the checkout. Check the
+- [x] Resolve four GitHub file links against the checkout. Check the
       repository and branch before treating the target as local.
-- [ ] Check ten file references in code spans, file trees and commands.
+- [x] Check ten file references in code spans, file trees and commands.
       Cover missing source files, directories, dotfiles and scripts.
-- [ ] Check two Playwright references, a named project and a test file.
-- [ ] Compare Node and Go minimum versions with the nearest manifest.
-- [ ] Check the dependencies a guide says are in package.json.
-- [ ] Compare two documented environment defaults with literal values in code.
-- [ ] Test valid examples and code-only changes. Rerun all 48 projects,
-      review every new finding and count false alarms separately.
+- [x] Check two Playwright references, a named project and a test file.
+- [x] Compare Node and Go minimum versions with the nearest manifest.
+- [x] Check the dependencies a guide says are in package.json.
+- [x] Compare two documented environment defaults with literal values in code.
+- [x] Test valid examples and code-only changes. Rerun all 48 projects,
+      review every new finding and [count false alarms separately](VALIDATION.md#new-findings-on-untouched-projects).
 
 ### Further checks
 
+- [ ] Test the new checks on fresh projects before estimating precision
+      beyond the 48 repos used to tune them.
 - [ ] Evaluate the other 19 borderline cases before adding specialized
       parsers. Include Go build tags and CLI option declarations.
 - [ ] Use the 56 remaining cases to test semantic review of behavior,

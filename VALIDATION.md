@@ -1,6 +1,61 @@
 # Validating Guidekeeper
 
+## Static checks after the audit
+
+Guidekeeper now catches **36 of 111** independently reviewed problems
+in default files, up from 3. It caught all [33 selected cases](benchmarks/static.txt).
+We used those examples to design the checks, so this measures regression
+coverage. We still need fresh projects to estimate how well they generalize.
+
+| What changed | Cases caught |
+| --- | ---: |
+| Links to missing Markdown sections | 12/12 |
+| GitHub links to files in the same repo | 4/4 |
+| Paths in prose, file trees and commands | 10/10 |
+| Playwright projects and spec files | 2/2 |
+| Node and Go minimum versions | 2/2 |
+| Dependencies listed as installed | 1/1 |
+| Literal Python environment defaults | 2/2 |
+
+The checks are deliberately narrow. GitHub file links need a matching
+origin and a known branch. Guidekeeper skips section checks for recognized
+docs generators, computed Playwright project names, complex version ranges
+and ambiguous Python defaults.
+
+### New findings on untouched projects
+
+We compared `8acec47` with `7371241` on the same commits, with the same
+Git remotes and branch names. All previous findings remained. We reviewed
+every added report and found **no new false alarms**.
+
+| Suite | Before | After | Added | New false alarms |
+| --- | ---: | ---: | ---: | ---: |
+| 20 apps | 52 | 113 | 61 | 0 |
+| 28 tools and libraries | 1 | 9 | 8 | 0 |
+
+These are individual reports. One reviewed case in WeKan's driver guide
+names four missing files. All four get separate reports. The scan also
+found problems outside the review, including seven Vite links to old
+changelog headings and a Vitest link to a moved fixture.
+
+- We checked all 38 missing sections against GitHub's rendered headings at
+  the pinned commits. Two links to [WeKan's armv6 section](https://github.com/wekan/wekan/blob/3b7b3e9f95e7f21953d81e07738ebe8e9bff74ab/docs/Platforms/FOSS/Container/Docker/CPU-platforms.md#armv6--wired-end-to-end-waiting-on-a-base-image)
+  use one hyphen after `armv6`. GitHub uses two. This verification was
+  separate from the offline checker.
+- We checked 24 missing paths against tracked files and read the surrounding
+  instructions. For example, PhotoPrism links to `assets/README.md` while
+  the file is named `assets/README`.
+- We checked the other seven reports against Playwright configuration,
+  manifests and Python settings.
+
+The [original review](#findings-in-the-untouched-apps) still accounts for
+38 false alarms and two unverified links across the suites. Of the 75
+remaining misses in default files, 19 may be worth more static checks.
+The other 56 need context about intent or behavior.
+
 ## Independent audit
+
+The figures below describe the original run before these checks were added.
 
 Three fresh AI reviewers checked [20 apps](benchmarks/audit.md) without
 seeing Guidekeeper's results. They compared the docs with the code at
@@ -31,7 +86,7 @@ exact line where two guides disagree about where to put scratch code.
 The conflict still counts as missed.
 
 WeKan alone accounts for 12 cases involving stale section links.
-The [link check](paths.go) drops everything after `#` and skips absolute
+The original link check dropped everything after `#` and skipped absolute
 URLs, including links back to the same repo. The [command check](commands.go)
 can confirm a script exists but cannot tell whether it still runs the
 promised tests. The [conflict check](conflicts.go) compares a few tool
@@ -63,7 +118,7 @@ A pass also requires `--diff` to leave out all existing findings.
 
 ## Findings in the untouched apps
 
-Guidekeeper reported 52 findings across nine apps, counting repeated
+The original checker reported 52 findings across nine apps, counting repeated
 instructions separately. **13 findings pointed to three stale paths.**
 The benchmark checks one occurrence of each before planting any breaks.
 
@@ -146,12 +201,14 @@ python3 benchmarks/check.py ./guidekeeper
 
 To run just one suite, add `--suite apps` or `--suite tools` to the last command.
 
-For the independent comparison, use the existing findings printed under
-each app. Compare the reported problem with the [review](benchmarks/audit.md)
-at that file and line. The benchmark's pass count covers the planted
-checks and three known paths. It doesn't score the audit.
+The benchmark pins the GitHub project, commit and default branch.
+It checks three original broken paths. For the [33 audit cases](benchmarks/static.txt),
+it matches the file, line, rule and a fragment of the diagnostic. A different warning
+on the same line cannot stand in for a missing project or spec.
+Review any extra findings against the pinned files before counting them
+as false alarms.
 
-To repeat the second scan, use a disposable checkout at the [pinned
+To repeat the expanded scan, use a disposable checkout at the [pinned
 commit](benchmarks/apps.txt). Set `include` in `guidekeeper.toml` to the
 [default patterns](repo.go) plus each document under that app's **Other
 files** heading. Run `guidekeeper --format json` there.

@@ -24,6 +24,9 @@ show the evidence at the same commit. **Default files** means the
 [standard file list](../README.md#configuration) includes the document.
 If the same claim appears in both groups, the default file takes precedence.
 
+Labels below describe the original checker. See the [follow-up results](../VALIDATION.md#static-checks-after-the-audit)
+for the 33 cases now covered by static checks.
+
 **Caught** marks a default match. **Caught with include** marks a match
 only after adding the document to the scan. Every unmarked item was
 missed in both runs. See the [comparison](../VALIDATION.md#independent-audit).
