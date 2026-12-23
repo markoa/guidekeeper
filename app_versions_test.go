@@ -19,12 +19,13 @@ func TestGradleVersions(t *testing.T) {
 	dir := fixture(t, map[string]string{
 		"AGENTS.md": "- **Target SDK:** 34 (Compile SDK: 34).\n- Kotlin 2.0.1 and Java 17.\n- AGP 8.1.1\n- Gradle 8.4.1\n- JVM target: `11`\n- Gradle 9.0.1\n",
 		"gradle/wrapper/gradle-wrapper.properties": "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.0.1-bin.zip",
-		"build.gradle":         "ext.kotlin_version = '2.1.0'\nclasspath 'com.android.tools.build:gradle:8.2.0'\n",
+		"build.gradle":               "ext.kotlin_version = '2.1.0'\nclasspath 'com.android.tools.build:gradle:8.2.0'\n",
+		"nested/settings.gradle.kts": "", "nested/build.gradle.kts": "targetSdk = 34",
 		"versions.gradle":      "app_targetSdk = 35\n",
 		"app/build.gradle.kts": "jvmTarget.set(JvmTarget.JVM_17)",
 	})
 	expectIssues(t, dir, "AGENTS.md:1 version-mismatch", "AGENTS.md:2 version-mismatch", "AGENTS.md:3 version-mismatch", "AGENTS.md:4 version-mismatch", "AGENTS.md:5 version-mismatch")
-	writeFile(t, filepath.Join(dir, "other/build.gradle.kts"), "jvmTarget.set(JvmTarget.JVM_11)")
+	writeFile(t, filepath.Join(dir, "build.gradle.kts"), "jvmTarget.set(JvmTarget.JVM_11)")
 	expectIssues(t, dir, "AGENTS.md:1 version-mismatch", "AGENTS.md:2 version-mismatch", "AGENTS.md:3 version-mismatch", "AGENTS.md:4 version-mismatch")
 }
 

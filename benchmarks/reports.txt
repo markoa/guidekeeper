@@ -330,3 +330,14 @@ confirmed discourse/discourse docs/developer-guides/docs/03-code-internals/12-dm
 confirmed discourse/discourse docs/developer-guides/docs/03-code-internals/23-app-events-triggers.md:1234 dead-path frontend/discourse/app/components/reviewable-refresh/note-form.gjs does not exist
 confirmed jellyfin/jellyfin README.md:147 dead-path .devcontainer/Dev - Server Ffmpeg/install.ffmpeg.sh does not exist
 confirmed KRTirtho/spotube AGENTS.md:128 unexpected-glob *Test*.kt matches files in the checkout
+confirmed koel/koel docs/guide/getting-started.md:15 version-mismatch documented PHP minimum is 8.2, composer.json requires 8.3 or later
+confirmed koel/koel docs/guide/getting-started.md:21 version-mismatch documented Node minimum is 20, package.json requires 22.18.0 or later
+confirmed solidusio/solidus README.md:212 version-mismatch documented Ruby minimum is 3.0, solidus.gemspec requires 3.2.0 or later
+confirmed osmandapp/OsmAnd AGENTS.md:66 version-mismatch documented Target SDK is 35, versions.gradle sets 36
+confirmed osmandapp/OsmAnd AGENTS.md:67 version-mismatch documented Kotlin is 2.1.10, build.gradle sets 2.1.20
+confirmed osmandapp/OsmAnd AGENTS.md:68 version-mismatch documented AGP is 8.7.3, build.gradle sets 8.10.1
+confirmed jellyfin/jellyfin README.md:63 version-mismatch documented .NET 6, Emby.Naming/Emby.Naming.csproj targets net10.0 and global.json selects SDK 10.0.0
+confirmed jellyfin/jellyfin README.md:139 config-count documented 2 Codespaces configurations, found 1 devcontainer.json files
+confirmed jellyfin/jellyfin README.md:171 dead-profile Jellyfin.Server (nowebcontent) is not a launch profile in Jellyfin.Server/Properties/launchSettings.json
+confirmed KRTirtho/spotube AGENTS.md:23 version-mismatch documented JVM target is 11, composeApp/build.gradle.kts sets 17
+confirmed KRTirtho/spotube AGENTS.md:124 version-mismatch documented Gradle is 8.14.3, gradle/wrapper/gradle-wrapper.properties sets 9.9.3

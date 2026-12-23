@@ -28,6 +28,7 @@ type block struct {
 	text       string
 	kind       blockKind
 	noncurrent bool
+	section    string // nearest preceding heading
 }
 
 type ruleGlob struct {
@@ -78,6 +79,7 @@ func markdown(doc string, data []byte) ([]block, []ruleGlob) {
 	tree := goldmark.DefaultParser().Parse(text.NewReader(src))
 	var blocks []block
 	contextLevel := 0
+	section := ""
 	cursor, line := 0, offset+1
 	ast.Walk(tree, func(node ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
@@ -101,7 +103,8 @@ func markdown(doc string, data []byte) ([]block, []ruleGlob) {
 			if n.Level <= contextLevel {
 				contextLevel = 0
 			}
-			switch strings.ToLower(strings.TrimSpace(string(n.Text(src)))) {
+			section = strings.TrimSpace(string(n.Text(src)))
+			switch strings.ToLower(section) {
 			case "planned", "naming history":
 				contextLevel = n.Level
 			}
@@ -128,7 +131,7 @@ func markdown(doc string, data []byte) ([]block, []ruleGlob) {
 			start := segments.At(0).Start
 			line += bytes.Count(src[cursor:start], []byte("\n"))
 			cursor = start
-			blocks = append(blocks, block{doc, line, strings.TrimSuffix(string(segments.Value(src)), "\n"), kind, contextLevel > 0})
+			blocks = append(blocks, block{doc, line, strings.TrimSuffix(string(segments.Value(src)), "\n"), kind, contextLevel > 0, section})
 		}
 		return ast.WalkSkipChildren, nil
 	})

@@ -146,6 +146,9 @@ func (c *checker) sortIssues() {
 func (c *checker) checkLine(line, previous string, b block) error {
 	guide := agentGuide(c.doc)
 	if b.kind == shellBlock {
+		if err := c.rubyBuild(line); err != nil {
+			return err
+		}
 		fields := strings.Fields(line)
 		if len(fields) == 2 && fields[0] == "bin/qunit" && c.repo.files[fields[0]] && localFile(fields[1]) && sourcePath.MatchString(fields[1]) {
 			return c.checkPath(fields[1], "inline")
@@ -159,6 +162,16 @@ func (c *checker) checkLine(line, previous string, b block) error {
 		return nil
 	}
 	c.checkConvention(line)
+	if !b.noncurrent {
+		if err := c.developmentSettings(line, b.section); err != nil {
+			return err
+		}
+	}
+	if agentGuide(c.doc) && !b.noncurrent {
+		if err := c.gradleVersion(line); err != nil {
+			return err
+		}
+	}
 	if err := c.requirement(line); err != nil {
 		return err
 	}
