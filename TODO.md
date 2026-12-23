@@ -65,9 +65,24 @@
       desktop, mobile, web, finance, commerce, collaboration and games.
 - [x] Have fresh reviewers trace claims to the pinned source before
       scanning. Check app behavior as well as setup and contributor docs.
-- [ ] Run the offline benchmarks. Keep the holdout out of the routine suite
+- [x] Run the offline benchmarks. Keep the holdout out of the routine suite
       and out of decisions about which checks to build.
-- [ ] Record matches, misses, out-of-scope claims and false alarms separately.
+- [x] [Record matches, misses, out-of-scope claims and false alarms](VALIDATION.md#50-more-end-user-apps)
+      for the 45 comparison apps.
+
+### Follow up on the [45-app review](benchmarks/product-audit.md)
+
+- [ ] Resolve Cursor's `mdc:` links. Keep the nine broken targets in
+      Maybe and stop flagging the 65 that exist.
+- [ ] Distinguish paths in old plans and proposals from links readers can
+      follow. Keep the three broken links in Spree's plans.
+- [ ] Check same-repo GitHub links to `.gjs` files and quoted paths with
+      spaces. Cover Discourse and Jellyfin.
+- [ ] Compare documented choices with workflow inputs in Spotube.
+      Check whether Koel's retired script can be recognized without
+      running it.
+- [ ] Test semantic review against API and permission claims in Maybe
+      and FreshRSS. Track files outside the default scan separately.
 
 ### 33 static cases from the [independent review](benchmarks/audit.md)
 
