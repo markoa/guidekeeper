@@ -36,3 +36,10 @@ func TestGeneratedAndLiteralSections(t *testing.T) {
 	})
 	expectIssues(t, dir)
 }
+
+func TestEscapedFragments(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"README.md": "<a name=\"input_id\"></a> [id](#input\\_id) [missing](#old\\_id)\n",
+	})
+	expectIssues(t, dir, "README.md:1 dead-section")
+}

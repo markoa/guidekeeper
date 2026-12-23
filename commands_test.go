@@ -70,3 +70,11 @@ func TestExplicitScriptLocations(t *testing.T) {
 		t.Fatalf("%+v %v", got, err)
 	}
 }
+
+func TestMakeVariableTargets(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"Makefile":  "SHELLS := sh bash\nTESTS := $(addprefix test-,$(SHELLS))\n$(TESTS):\n\t@echo $@\n",
+		"AGENTS.md": "Run `make test-sh` and `make test-bash`.\n",
+	})
+	expectIssues(t, dir)
+}

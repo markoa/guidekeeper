@@ -20,6 +20,7 @@ var pythonExecutable = regexp.MustCompile(`^python(?:3(?:\.\d+)?)?$`)
 var requirementName = regexp.MustCompile(`^\s*([A-Za-z0-9][A-Za-z0-9._-]*)(?:\s|\[|[=~<>!;@]|$)`)
 var makeTarget = regexp.MustCompile(`^([\w][\w. -]*?)\s*:(?:[^=]|$)`)
 var makeInclude = regexp.MustCompile(`(?m)^\s*(?:-?include|sinclude)\s`)
+var makeVariableTarget = regexp.MustCompile(`(?m)^\$[({][\w.-]+[)}][ \t]*:(?:[^=]|$)`)
 var recipe = regexp.MustCompile(`^([\w][\w.-]*)(?:\s+[^:\n]+)?\s*:`)
 var cargoBinary = regexp.MustCompile(`^([^/]+?)(?:\.rs|/main\.rs)$`)
 
@@ -156,7 +157,7 @@ func (r *repository) targets(file string, data []byte) map[string]bool {
 	switch path.Base(file) {
 	case "Makefile", "justfile":
 		makefile := path.Base(file) == "Makefile"
-		if makefile && makeInclude.Match(data) {
+		if makefile && (makeInclude.Match(data) || makeVariableTarget.Match(data)) {
 			return nil
 		}
 		pattern := recipe

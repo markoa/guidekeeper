@@ -13,6 +13,7 @@ import (
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/text"
+	"github.com/yuin/goldmark/util"
 )
 
 // Site generators can add sections and use different heading IDs. Avoid
@@ -32,7 +33,7 @@ func (c *checker) checkSection(file, fragment string) error {
 	if fragment == "" || strings.ContainsAny(fragment, "/:?") || !strings.EqualFold(path.Ext(file), ".md") || !c.repo.files[file] || c.repo.renderedDocs(file) {
 		return nil
 	}
-	id, err := url.PathUnescape(fragment)
+	id, err := url.PathUnescape(string(util.UnescapePunctuations([]byte(fragment))))
 	if err != nil {
 		return nil
 	}
