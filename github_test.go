@@ -34,3 +34,14 @@ func TestGitHubLinkInAdmonition(t *testing.T) {
 	gitTest(t, dir, "remote", "add", "origin", "https://github.com/org/app.git")
 	expectIssues(t, dir, "README.md:6 dead-path")
 }
+
+func TestGitHubDirectoryLinks(t *testing.T) {
+	const tree = "https://github.com/org/app/tree/"
+	dir := fixture(t, map[string]string{
+		"README.md":               "[old](" + tree + "main/examples/missing)\n[exists](" + tree + "main/examples/actual)\n[tag](" + tree + "v1/examples/old)\n",
+		"examples/actual/main.go": "",
+	})
+	gitTest(t, dir, "init", "-qb", "main")
+	gitTest(t, dir, "remote", "add", "origin", "https://github.com/org/app.git")
+	expectIssues(t, dir, "README.md:1 dead-path")
+}

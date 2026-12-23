@@ -7,7 +7,7 @@ import (
 )
 
 var githubRemote = regexp.MustCompile(`(?i)^(?:https://|ssh://git@|git@)github\.com[:/]([\w.-]+/[\w.-]+)/?$`)
-var githubBlob = regexp.MustCompile(`https://github\.com/([\w.-]+/[\w.-]+)/blob/([^\s"'<>()?]+)`)
+var githubPath = regexp.MustCompile(`https://github\.com/([\w.-]+/[\w.-]+)/(blob|tree)/([^\s"'<>()?]+)`)
 
 // Use only local Git metadata. A link to a fork, tag or historical revision
 // isn't a claim about the contents of this checkout.
@@ -37,7 +37,7 @@ func githubBranch(dir string) string {
 }
 
 func (c *checker) githubLinks(line string) error {
-	if !strings.Contains(line, "github.com/") || !strings.Contains(line, "/blob/") {
+	if !strings.Contains(line, "github.com/") || (!strings.Contains(line, "/blob/") && !strings.Contains(line, "/tree/")) {
 		return nil
 	}
 	if c.github == nil {
@@ -47,14 +47,14 @@ func (c *checker) githubLinks(line string) error {
 	if *c.github == "" {
 		return nil
 	}
-	for _, m := range githubBlob.FindAllStringSubmatch(line, -1) {
-		target, ok := strings.CutPrefix(strings.ToLower(m[1])+"/"+m[2], *c.github)
+	for _, m := range githubPath.FindAllStringSubmatch(line, -1) {
+		target, ok := strings.CutPrefix(strings.ToLower(m[1])+"/"+m[3], *c.github)
 		if !ok {
 			continue
 		}
 		file, fragment, _ := strings.Cut(strings.TrimSuffix(target, "."), "#")
 		file, err := url.PathUnescape(file)
-		if err != nil || !localFile(file) || !pathChars.MatchString(file) {
+		if err != nil || (m[2] == "blob" && !localFile(file)) || !pathChars.MatchString(file) {
 			continue
 		}
 		if err = c.checkPath(file, "github"); err != nil {
