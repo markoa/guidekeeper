@@ -21,6 +21,26 @@
 - [x] Add opt-in semantic checks for passages linked to a change.
 - [x] Run the README examples and record what was tested and what was missed.
 
+## Semantic conflict detection
+
+Can an agent follow both instructions while doing the same task?
+
+- [ ] With `--semantic`, compare new or edited instructions with rules in
+      other guides, even when no code changed. Include plain prose.
+- [ ] Use directory scope and rule globs to find instructions that apply
+      to the same files. Keep headings, conditions and exceptions with
+      each rule. Send only the relevant passages to the model.
+- [ ] Ask the model to describe a task where following one rule would
+      violate the other. Skip uncertain cases and intentional overrides.
+      For example, a ban on editing during a build still allows reading.
+- [ ] Verify both source locations and show them alongside a short
+      explanation. Keep warnings advisory and avoid repeating a conflict
+      already caught by the static checks.
+- [ ] Replay the [Context Clash pairs](VALIDATION.md#limits). Count an
+      exact hit only when both lines match. Track missed conflicts, false
+      alarms and skipped pairs separately. The static checker caught
+      0 of 32 conflicts and flagged 0 of 32 compatible edits.
+
 ## Later
 
 - [ ] Test native builds on Linux, macOS, and Windows, on amd64 and arm64.
