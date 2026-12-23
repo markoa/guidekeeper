@@ -13,3 +13,14 @@ func TestSourceReferences(t *testing.T) {
 	})
 	expectIssues(t, dir, "AGENTS.md:1 dead-path", "docs/start.md:1 dead-path", "docs/start.md:1 dead-path", "docs/start.md:2 dead-path")
 }
+
+func TestGuidePathContext(t *testing.T) {
+	dir := fixture(t, map[string]string{
+		"pkg/live.go": "",
+		"AGENTS.md": "- `pkg/*/dist` - Built output\n- `pkg/*/src` - Source\n" +
+			"Create a directory under `pkg/[feature-name]/`.\nCheck `pkg/[a-z]/`.\n" +
+			"It used to run the now-deleted `pkg/old.sh`. Run `pkg/new.sh` instead.\n" +
+			"See `pkg/help.md`, deleted and re-fetched freely.\n",
+	})
+	expectIssues(t, dir, "AGENTS.md:2 dead-glob", "AGENTS.md:4 dead-glob", "AGENTS.md:5 dead-path", "AGENTS.md:6 dead-path")
+}

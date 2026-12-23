@@ -10,6 +10,9 @@ var sourcePath = regexp.MustCompile(`^[\w-]+/(?:[\w.-]+/)*[\w.-]+\.(?:ts|tsx|js|
 var sourceDir = regexp.MustCompile(`^[\w-]+/src/(?:[\w-]+/)+[\w-]+/?$`)
 var scriptName = regexp.MustCompile(`^[\w.-]+\.(?:sh|js|mjs|cjs|py)$`)
 var scriptLabel = regexp.MustCompile(`(?i)\bruns? [\w -]*script\W*$`)
+var directoryPlaceholder = regexp.MustCompile(`(?:^|/)\[[a-z][a-z0-9]+(?:-[a-z][a-z0-9]+)+\](?:/|$)`)
+var buildOutput = regexp.MustCompile(`(?i)^\s*[-–—:]\s*(?:build|built|generated) (?:output|artifact)s?\b`)
+var historicalReference = regexp.MustCompile(`(?i)\b(?:now[- ]deleted|previously removed|since deleted)\s+$`)
 var rootDotfile = regexp.MustCompile(`^/\.[\w.-]+$`)
 
 // Proposals, historical records and example paths often name files
@@ -20,6 +23,11 @@ var hypothetical = regexp.MustCompile(`(?i)\b(?:example|deleted|removed|renamed|
 func (c *checker) sourceReference(t token, tokens []token) string {
 	p := t.value
 	if agentGuide(c.doc) {
+		// Scope exceptions to the individual reference. Adjacent paths
+		// on the same line can still be current instructions.
+		if directoryPlaceholder.MatchString(p) || buildOutput.MatchString(t.after) || historicalReference.MatchString(t.before) {
+			return ""
+		}
 		if c.explicit(t) {
 			return p
 		}
